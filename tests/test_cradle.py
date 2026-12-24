@@ -7,6 +7,9 @@ from test_geometry import ROOT, RenderAsserts, render_stl, scad_names, stl_bound
 
 CAD = ROOT / "cad"
 CHECKS2 = ROOT / "tests" / "cradle_checks.scad"
+# Width, thickness, length, body's middle behind the plug, neck.
+ADAPTERS = {"thinnest": [6, 4, 44, 0, 2.5], "thin": [9, 5, 44, 0, 2.5], "tee": [12.7, 7.5, 49.2, 0, 2.75],
+            "big": [17, 8, 50, 0, 2.5], "thick": [15, 15, 46, 3.5, 2.5], "long_neck": [13.5, 8, 50, 0, 6]}
 
 
 class CradleTest(RenderAsserts, unittest.TestCase):
@@ -120,6 +123,34 @@ class CradleTest(RenderAsserts, unittest.TestCase):
         self.assertLessEqual(self.value("detent_force", E=2000), 7)
         self.assertLessEqual(self.value("detent_strain"), 0.012)
         self.assert_all_blocked("detent_engages", [{}])
+
+    # ---- Adapter bay and clamp ----
+    def each_adapter(self, **more):
+        return [{"sizes": a, **more} for a in ADAPTERS.values()]
+
+    def test_adapter_goes_in_from_behind(self):
+        # Adapter strapped to its clamp, swept 60 straight in, tablet out; then in its seat against the docked tablet and cover.
+        self.assert_all_empty("adapter_in", self.each_adapter())
+        self.assert_all_empty("adapter_docked", self.each_adapter())
+
+    def test_cables_have_room(self):
+        self.assert_all_empty("cables_clear", self.each_adapter())
+
+    def test_clamp_reaches_every_adapter(self):
+        # Set clamp with print, panels, docked tablet, adapter and cables; its bolt, nut, washers and key likewise.
+        self.assert_all_empty("clamp_clear", self.each_adapter())
+        self.assert_all_empty("clamp_bolt_clear", self.each_adapter())
+        self.assert_all_blocked("clamp_bolt_bears", self.each_adapter(probe=0) + self.each_adapter(probe=1))   # under the head, at the nut
+
+    def test_adapter_held(self):
+        # 1.5 right and 1.5 back meet the clamp. Left and forward, the strap round body and clamp holds; it needs room.
+        self.assert_all_blocked("adapter_held", self.each_adapter(probe=2, by=1.5) + self.each_adapter(probe=5, by=1.5))
+        self.assert_all_empty("strap_clear", self.each_adapter())
+        self.assert_all_blocked("strap_clear", [{"sizes": [17, 9, 50, 0, 2.5]}])      # negative control: too thick in front
+
+    def test_right_stop_prints_without_support(self):
+        # The upper stop hangs from the top cover; the body has nothing in the air beside the tablet there.
+        self.assert_all_empty("bay_open", [{}])
 
 
 if __name__ == "__main__":

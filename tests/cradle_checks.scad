@@ -8,7 +8,7 @@ stage = "";       // removal stage: "slide", "swing" or "pull"
 fraction = 0;     // position within a stage or an assembly step, 0..1
 probe = 0;        // direction: 0 up, 1 down, 2 right, 3 left, 4 forward (to the occupant), 5 back
 side = "";        // "left" or "right"
-kind = "";        // adapter
+sizes = [12.7, 7.5, 49.2, 0, 2.75]; // adapter, as in test_cradle.py
 slide_at = 0;     // mm the tablet stands left of its seat
 by = 2;           // mm a probe moves the tablet
 E = 1500;         // MPa, for the detent
@@ -28,6 +28,8 @@ module resting() translate([-eps, 0, eps]) children();       // off the pads and
 // Each part of the tablet and its cover is convex, so a hull of two poses is an exact straight sweep.
 module docked_part(i) if (i == 0) rounded(tablet_w / 2, tablet_h / 2, corner_r, [0, tablet_t]); else if (i < 5) cover_part(i - 1); else key(i - 5);
 module at_slide(s) removal(s, 0, 0) children();
+module set_clamp() translate([0, 0, eps]) clamp_at(sizes);     // off the shelf
+module adapter_part(i) if (i == 0) adapter_box(sizes); else if (i == 1) adapter_neck(sizes); else adapter_plug();
 module printed() { body_part(); top_cover(); }
 
 if (check == "values") {
@@ -68,6 +70,15 @@ else if (check == "captive") intersection() { fixed(); resting() if (probe == 0)
 else if (check == "crooked") on_side() intersection() { fixed(); resting() moved(1 - 2 * eps) for (i = probe == 1 ? [0] : [0:6]) hull() for (s = [17, 20]) at_slide(s) docked_part(i); }
 else if (check == "speakers") intersection() { fixed(); for (x = [-1, 1], z = [-1, 1]) scale([x, 1, z]) dbox([tablet_w / 2, tablet_w / 2 + 4], [1.7, 4.6], speaker); }
 else if (check == "detent_engages") intersection() { docked(); detent_bump(); }
+else if (check == "adapter_in") intersection() { fixed(); for (i = [0:3]) hull() for (y = [0, 60]) translate([0, y, 0]) if (i < 3) adapter_part(i); else set_clamp(); }
+else if (check == "adapter_docked") intersection() { translate([eps, -eps, 0]) for (i = [0:2]) adapter_part(i); union() { fixed(); docked(); } }
+else if (check == "cables_clear") intersection() { adapter_cables(sizes); union() { fixed(); docked(); } }
+else if (check == "clamp_clear") intersection() { set_clamp(); union() { fixed(); docked(); adapter(sizes); adapter_cables(sizes); } }
+else if (check == "clamp_bolt_clear") intersection() { clamp_bolt(sizes, 2 * eps); union() { fixed(); docked(); set_clamp(); adapter(sizes); adapter_cables(sizes); } }
+else if (check == "clamp_bolt_bears") intersection() { translate([0, 0, probe == 0 ? -0.5 : 0.5]) clamp_bolt(sizes); if (probe == 0) clamp_at(sizes); else printed(); }
+else if (check == "strap_clear") intersection() { adapter_strap(sizes); union() { fixed(); docked(); } }
+else if (check == "bay_open") intersection() { body_part(); dbox([tablet_w / 2, tablet_w / 2 + 18], [0, 12], [-60, 80]); }
+else if (check == "adapter_held") intersection() { moved(by) adapter(sizes); union() { fixed(); set_clamp(); } }
 else if (check == "docked") docked();
 else if (check == "removed") removal(travel, swing, fraction * pull_out) docked();
 else assert(false, str("unknown check: ", check));

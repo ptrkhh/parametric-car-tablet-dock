@@ -93,7 +93,7 @@ module front() intersection() {
             union() { dbox([-200, rim_x()[0]], [-1, 2], [-100, 100]); dbox([rim_x()[1], 200], [-1, 2], [-100, 100]); }
         }
         dbox([-200, -face[0] + slot_wall + slot_in[0]], [0, tablet_t - 0.3], [-100, 100]);            // left column: slot and slide stop
-        dbox([tablet_w / 2 + bezel_ledge, 200], [0, 2.2], [-66, 66]);
+        dbox([tablet_w / 2 + bezel_ledge, 200], [0, 2.2], [-70, 66]);
     }
 }
 // The opening is 1 longer at both ends, for its corner rounds.
@@ -141,11 +141,13 @@ function top_snap_stress() = let(F = 55, t = top_snap[0], w = top_snap[1], h = t
 function top_snap_strain() = 1.5 * top_snap[0] * top_snap[2] / pow(top_snap[3], 2);
 
 module front_body() {
-    difference() { union() { front(); right_stop(); } above_seam(0); }
+    difference() { front(); above_seam(0); }
+    right_stop([1 - half_h(), -69], [1 - half_h(), -69]);
     intersection() { face_block(); both_ends() joint_sockets(); }
 }
 module top_cover(barbs = true) {
-    difference() { intersection() { union() { front(); right_stop(); } above_seam(0.1); } key_cut(); }
+    difference() { intersection() { front(); above_seam(0.1); } key_cut(); }
+    right_stop([69, half_h() - 1], [seam[1] + 0.1, half_h() - 1]);
     guides_top();
     dbox([key_open[0][0] - 10, -8], [key_open[1][1] + 1, key_open[1][1] + 2.6], [half_h() - 8, half_h() - 1]);   // stiffens the top behind the opening
     intersection() { union() { face_block(); dbox([-150, 150], [0, 50], [40, 80]); } both_ends() joint_tongues(barbs); }
@@ -156,10 +158,10 @@ function low() = -tablet_h / 2;                    // tablet's lower edge
 function floor_z() = -half_h() + edge_t;           // top of the floor between the pads
 module wedge(d, pts) plate_xz([dy(d[0]), dy(d[1])]) polygon(pts);
 // Stops the tablet's metal edge, clear of the cover's edge behind it and of the speakers between; the plate
-// behind the acrylic ties it to the side wall. Its upper half belongs to the top cover.
-module right_stop() for (z = [[69, half_h() - 1], [1 - half_h(), -69]]) {
+// behind the acrylic ties it to the side wall. The lower one stands on the floor, the upper one hangs from the top cover.
+module right_stop(z, tie) {
     dbox([tablet_w / 2, tablet_w / 2 + 3], [0.5, tablet_t - 0.3], z);
-    dbox([tablet_w / 2, side_x() + 1], [0, 2.2], z);
+    dbox([tablet_w / 2, side_x() + 1], [0, 2.2], tie);
 }
 module guides_top() {
     z0 = tablet_h / 2 + pad_play;
@@ -217,4 +219,70 @@ function detent_force(E) = max([for (i = [0:200])
         V * G / (1 - 1.5 * e / detent[0] * G)]);
 function detent_strain() = detent_fea[1] * detent[3];
 
-module body_print() { front_body(); guides_body(); }
+module body_print() { front_body(); guides_body(); bay(); }
+
+// ---- Adapter bay. The tablet's port places the adapter. Foam tape on the clamp's two faces and a strap of thin
+// tape round both make adapter and clamp one piece, which a single bolt holds on the shelf. There is no stop
+// between tablet and adapter: 2.5 of room is too little for a wall that survives pulling the tablet off the plug.
+function body_x(a) = tablet_w / 2 + a[4] + a[0] / 2;                          // adapter body's middle
+function clamp_xy(a) = [tablet_w / 2 + a[4] + a[0] + foam_t, port_d + a[3] + a[1] / 2 + foam_t];
+module adapter_box(a) dbox(span(body_x(a), a[0] / 2), span(port_d + a[3], a[1] / 2), span(usb_z, a[2] / 2));
+module adapter_neck(a) dbox([tablet_w / 2, tablet_w / 2 + a[4] + 0.1], span(port_d, neck_d / 2), span(usb_z, neck_w / 2));
+module adapter(a) { adapter_box(a); adapter_neck(a); }
+module adapter_plug() hull() for (z = [-1, 1]) translate([tablet_w / 2 - plug_len, dy(port_d), usb_z + z * 2.9]) rotate([0, 90, 0]) cylinder(d = 2.6, h = plug_len + 0.1);
+// A plug no wider than the body in each end, its cable bent toward the back at once: 36 long in all.
+module adapter_cables(a) for (s = [0, 1]) translate([body_x(a), dy(port_d + a[3]), usb_z]) mirror([0, 0, s]) translate([0, 0, a[2] / 2]) {
+    p = [min(downstream_plug[0], a[0]), downstream_plug[1], downstream_plug[2]];
+    r = 12 - cable_d / 2;
+    linear_extrude(p[2]) offset(3) square([max(0.01, p[0] - 6), p[1] - 6], center = true);
+    translate([0, r, p[2] - 0.1]) rotate([90, 0, -90]) rotate_extrude(angle = 90) translate([r, 0]) circle(d = cable_d);
+    translate([0, r - 0.1, p[2] + r - 0.1]) rotate([-90, 0, 0]) cylinder(d = cable_d, h = 40);
+}
+module adapter_strap(a) translate([0, 0, strap[1]]) linear_extrude(strap[2] - strap[1]) difference() {
+    offset(strap[0]) strapped(a);
+    strapped(a);
+}
+module strapped(a) hull() projection(cut = true) translate([0, 0, -strap[2]]) { adapter_box(a); clamp_at(a); }
+
+// Where the clamp's bolt can stand, left to right.
+function bolt_x() = let(e = tablet_w / 2 + neck_min + foam_t - clamp_bolt_at[0]) [e + adapter_fit[0][0], e + adapter_fit[0][1]];
+module bay() {
+    r = m5[0] / 2 + 0.3;
+    d = span(clamp_bolt_at[1], clamp_shelf[1] / 2);
+    x = [bolt_x()[0] - r - 3, side_x() + 1];
+    z = clamp_z[0] - clamp_shelf[0];
+    difference() {
+        union() {
+            dbox(x, d, [z, clamp_z[0]]);
+            // The nut slides between the ribs, which keep it from turning.
+            for (y = [[d[0], d[0] + clamp_shelf[2]], [d[1] - clamp_shelf[2], d[1]]]) plate_xz([dy(y[0]), dy(y[1])])
+                polygon([[x[0], z + 0.1], [x[1], z + 0.1], [x[1], z - 2 - (x[1] - x[0]) / tan(overhang)], [x[0], z - 2]]);
+        }
+        dbox([bolt_x()[0] - r, bolt_x()[1] + r], span(clamp_bolt_at[1], m5[0] / 2), [z - 1, clamp_z[0] + 1]);
+        dbox([x[0] - 1, bolt_x()[1] + washer5[0] / 2 + 0.3], span(clamp_bolt_at[1], washer5[0] / 2 + 0.2), [z - washer5[1] - 0.3, z]);   // washer above the nut
+    }
+}
+// The clamp, its side face at X = 0 and its back face at Y = 0. Prints standing on its foot.
+module clamp() {
+    z = clamp_z;
+    s = [clamp_bolt_at[1] - port_d - adapter_fit[1][1] - foam_t, clamp_bolt_at[1] - port_d - adapter_fit[1][0] - foam_t];    // bolt behind the back face
+    end = s[1] + m5[0] / 2 + 3.1;
+    left = -clamp_bolt_at[0] - m5[0] / 2 - 4.2;
+    difference() {
+        translate([0, 0, z[0]]) linear_extrude(z[1] - z[0])
+            polygon([[-7.4, 1.5], [3.2, 1.5], [3.2, end], [left, end], [left, 4.2], [-7.4, 4.2]]);      // cut corner: the cover's edge
+        box(span(-clamp_bolt_at[0], m5[0] / 2), [s[0] - m5[0] / 2 - 0.3, s[1] + m5[0] / 2 + 0.3], [z[0] - 1, z[1] + 1]);
+    }
+    plate_yz([0, 3.2]) polygon([[-4.3, z[2]], [3, z[2]], [3, 5], [14, z[1]], [14, z[0]], [1.5, z[0]], [-4.3, z[0] + 5.8 / tan(overhang)]]);
+    plate_yz([-7.4, 3.2]) polygon([[0, z[2]], [3.2, z[2]], [3.2, -20], [1.5, -19.6 - 1.5 / tan(overhang)], [0, -19.6]]);     // starts above a cable's plug
+}
+module clamp_at(a) translate([clamp_xy(a)[0], dy(clamp_xy(a)[1]), 0]) clamp();
+// M5 x 35 pointing down, two washers, nut, and the short arm of its key; `gap` takes them off the print.
+module clamp_bolt(a, gap = 0) translate([clamp_xy(a)[0] - clamp_bolt_at[0], dy(clamp_bolt_at[1]), 0]) {
+    top = clamp_z[1] + washer5[1] + gap;
+    under = clamp_z[0] - clamp_shelf[0] - washer5[1] - gap;
+    for (z = [clamp_z[1] + gap, under]) translate([0, 0, z]) cylinder(d = washer5[0], h = washer5[1]);
+    translate([0, 0, top - m5_len]) cylinder(d = 5, h = m5_len + 1);
+    translate([0, 0, top]) cylinder(d = m5[3], h = m5[4] + 28);
+    translate([0, 0, under - 4]) cylinder(d = 8 / cos(30), h = 4.1, $fn = 6);
+}

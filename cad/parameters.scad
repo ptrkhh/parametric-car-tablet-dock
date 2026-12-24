@@ -173,7 +173,7 @@ rim_t = 2;  edge_t = 2;       // rim in front of the panel; printed edge above a
 slit = 2;                     // tablet edge to printed edge
 tab_r = 3;                    // inside corners of the acrylic
 key_open = [[-100, -30], [2, 18]]; // opening over the keys, X and d; what is in front of it stays as a printed bar
-bezel_ledge = 20;             // the ledge behind the right panel starts this far from the tablet's edge
+bezel_ledge = 22;             // the ledge behind the right panel starts this far from the tablet's edge
 seam = [84.2, 72.6, -118, 105]; // the top cover owns what is above the first Z, and above the second left and right of these X
 top_snap = [3.5, 8, 0.8, 22]; // top cover's snap tongue at each end: thickness (X), width (d), barb, length
 top_peg = [3.8, 8, 12];       // rigid tongue beside it, which takes every push but the lift: thickness, width, depth
@@ -191,3 +191,12 @@ detent = [20, 4.5, 3.5, 1.65, 0.2]; // tongue length, width, thickness, bump hei
 detent_x = [-143.5, -121.4];  // tongue: root, tip
 detent_air = [1.8, 0.4, 0.6]; // its front face's depth, air in front, air behind and at the tip
 detent_fea = [4.8, 0.0072];   // this tongue in fea.py: stiffness in N/mm at E 1500, strain per mm; redo when `detent` changes
+
+// ---- Adapter bay and clamp. An adapter is [width, thickness, length, body's middle behind the plug, neck] ----
+adapter_fit = [[6, 17], [2, 11]]; // least and most the clamp reaches: body's width, its back behind the plug's middle
+neck_min = 2.5;  neck_w = 12;  neck_d = 4.8;      // shortest neck; largest neck across Z and in depth
+foam_t = 1;                   // foam tape on the clamp
+strap = [0.3, 7, 19];         // strapping tape round adapter and clamp: thickness allowed, its lower and upper edge (Z)
+clamp_z = [-29, -8, 20];      // clamp: bottom and top of the foot, top of both faces
+clamp_bolt_at = [5.3, 24.5];   // clamp bolt: left of the clamp's side face, depth behind the glass
+clamp_shelf = [4, 14, 2.8];   // shelf under the clamp: thickness, width (d), thickness of the two ribs below
