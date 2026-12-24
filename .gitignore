@@ -1,3 +1,6 @@
 build/
 __pycache__/
 .pytest_cache/
+docs/images/20261224_*.jpg
+docs/vendor-comparison.pdf
+.playwright-mcp/

@@ -3,6 +3,7 @@
 // Occupants are at -Y, so OpenSCAD's Front view is the occupant view.
 // The tablet origin is its centre when docked.
 include <parameters.scad>
+include <shapes.scad>
 
 parts = ["reference", "assembly", "cradle", "motion_sample", "surrogate", "insert", "cover", "fit_sample",
          "end_cap", "top_cover", "fork", "shoe", "slide_sample", "bridge", "tape_foot", "fea"];
@@ -225,7 +226,6 @@ module detent_bump(w, h) {
 // plate closes the right side and its boss stops the body against plug insertion. Outlets open
 // to the front so cables lay in.
 function bay_x() = [tablet_w / 2 + clearance, tablet_w / 2 + bay_w];
-function span(c, r) = [c - r, c + r];
 function bay_y() = span(0, cd0700_body[1] / 2 + 1 + insert_wall);
 function snap_z() = cd0700_body[2] / 2 + snap_end[0];
 function bay_z() = span(usb_z, snap_z() + snap_end[1]);
@@ -233,8 +233,6 @@ function body_size(kind) = kind == "cd0700" ? cd0700_body : essager_body;
 function body_top(kind) = kind == "cd0700" ? usb_z + cd0700_body[2] / 2 : usb_z + essager_plug_drop;
 function body_x() = tablet_w / 2 + connector_gap;
 function boss_x() = body_x() + max(cd0700_body[0], essager_body[0]) + insert_clearance;
-
-module box(x, y, z) translate([x[0], y[0], z[0]]) cube([x[1] - x[0], y[1] - y[0], z[1] - z[0]]);
 
 // Purchased connector with its plug shell, as seated with the tablet docked (reference only).
 module connector_body(kind) {
@@ -344,19 +342,6 @@ module pitched(pp) translate([0, pivot[0], pivot_z()]) rotate([-(nominal_pitch +
     translate([0, -pivot[0], -pivot_z()]) children();
 module installed(hh, pp) pitched(pp) translate([0, 0, lift0() + hh]) children();
 module at_pivot() translate([0, pivot[0], pivot_z()]) children();
-
-module along_y(y0, y1, r) translate([0, y0, 0]) rotate([-90, 0, 0]) cylinder(r = r, h = y1 - y0);
-// Bolt hole along X whose roof (toward +Z, or +Y with up_y) rises to a narrow flat at the printable
-// overhang, so it prints lying down without support.
-module bore_2d(r) hull() { circle(r); let(t = r + 0.05) translate([0, t]) square([2 * (r / sin(overhang) - t) * tan(overhang), 0.01], center = true); }
-module bore_x(x0, x1, r, up_y = false) rotate([up_y ? -90 : 0, 0, 0]) plate_yz([x0, x1]) bore_2d(r);
-module bore_y(y0, y1, r) rotate([0, 0, 90]) bore_x(y0, y1, r);
-module nut_pocket(x_out, af, depth) // hex pocket entering from the +X face at x_out, a flat toward +Z
-    translate([x_out - depth, 0, 0]) rotate([0, 90, 0]) rotate([0, 0, 30]) cylinder(d = af / cos(30), h = depth + 1, $fn = 6);
-// 2D (a, b) to a plate normal to X: a along Y, b along Z.
-module plate_yz(x) translate([x[0], 0, 0]) rotate([90, 0, 90]) linear_extrude(x[1] - x[0]) children();
-// 2D (a, b) to a plate normal to Y: a along X, b along Z.
-module plate_xz(y) translate([0, y[1], 0]) rotate([90, 0, 0]) linear_extrude(y[1] - y[0]) children();
 
 // Ring of face teeth about the X axis, every flank through [mid, 0, 0] (Hirth form).
 // Material lies on the -X side of the toothed surface, down to x = base; `odd` selects tips.

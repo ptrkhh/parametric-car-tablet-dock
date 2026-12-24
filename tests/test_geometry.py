@@ -126,21 +126,37 @@ def workers():
     return max(1, min(os.cpu_count() or 1, avail_mb // 400))
 
 
-def checks(name, variants):
+def checks(name, variants, path=CHECKS):
     """Facet counts of one fixture rendered for each define dict, in parallel."""
     with ThreadPoolExecutor(max_workers=workers()) as pool:
-        return list(pool.map(lambda d: render(CHECKS, check=name, **d), variants))
+        return list(pool.map(lambda d: render(path, check=name, **d), variants))
 
 
-class GeometryTest(unittest.TestCase):
+def scad_names(*paths):
+    """Modules, functions and variables that the files define at top level."""
+    return {n for p in paths for pair in re.findall(r"^(?:module|function)\s+(\w+)|^(\w+)\s*=", p.read_text(), re.M) for n in pair if n}
+
+
+class RenderAsserts:
+    fixture = CHECKS   # file whose `check` selects an intersection
+    model = DOCK       # file that must reject bad parameters
+
     def assert_all_empty(self, name, variants):
-        for variant, count in zip(variants, checks(name, variants)):
+        for variant, count in zip(variants, checks(name, variants, self.fixture)):
             self.assertEqual(count, 0, f"{name} {variant}: geometry intersects")
 
     def assert_all_blocked(self, name, variants):
-        for variant, count in zip(variants, checks(name, variants)):
+        for variant, count in zip(variants, checks(name, variants, self.fixture)):
             self.assertGreater(count, 0, f"{name} {variant}: motion not blocked")
 
+    def assert_rejected(self, message, **defines):
+        rc, log, stl = openscad(self.model, defines)
+        self.assertNotEqual(rc, 0, f"{defines} rendered successfully")
+        self.assertIsNone(stl)
+        self.assertIn(message, log)
+
+
+class GeometryTest(RenderAsserts, unittest.TestCase):
     def test_runner_solid_fixture(self):
         self.assertGreater(render(CHECKS, check="runner_solid"), 0)
 
@@ -150,11 +166,8 @@ class GeometryTest(unittest.TestCase):
     def test_fixture_does_not_shadow_cad(self):
         # The fixture includes dock.scad, so a same-named module, function or variable would
         # silently replace the CAD definition inside every check. Only `part` is overridden.
-        def names(path):
-            return set(re.findall(r"^(?:module|function)\s+(\w+)|^(\w+)\s*=", path.read_text(), re.M))
-        cad = names(DOCK) | names(ROOT / "cad" / "parameters.scad")
-        clash = {n for pair in names(CHECKS) & cad for n in pair if n} - {"part"}
-        self.assertEqual(clash, set())
+        cad = scad_names(DOCK, ROOT / "cad" / "shapes.scad", ROOT / "cad" / "parameters.scad")
+        self.assertEqual(scad_names(CHECKS) & cad, {"part"})
 
     def test_runner_broken_fixture(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -412,11 +425,6 @@ class GeometryTest(unittest.TestCase):
         for name in ("cradle", "motion_sample", "surrogate"):
             with self.subTest(part=name):
                 self.assertGreater(render(DOCK, part=name), 0)
-    def assert_rejected(self, message, **defines):
-        rc, log, stl = openscad(DOCK, defines)
-        self.assertNotEqual(rc, 0, f"{defines} rendered successfully")
-        self.assertIsNone(stl)
-        self.assertIn(message, log)
 
     def test_reference_compiles(self):
         self.assertGreater(render(DOCK, part="reference"), 0)

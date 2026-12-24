@@ -148,3 +148,21 @@ sample_w = 100;
 sample_h = 60;
 
 $fn = 32;
+
+// ==== v2 cradle. Depths d are measured from the glass toward the windshield: Y = d - tablet_t / 2 ====
+// ---- Tablet wearing the back half of the Book Cover Keyboard (from photos; PROVISIONAL) ----
+cover_d = 10;                 // rear face of the cover (9.5 to 10.5)
+cover_edge = [6.5, 1.5];      // depth where its overhanging edge may start, overhang past the tablet's edges
+hinge = [14, 6];              // allowed depth, half height about Z = 0
+pen = [22, [-85, 72], [50, 75]];                  // allowed depth, X, Z
+keys = [[-96, -76], [-63, -36]];                  // power, volume (X)
+key_box = [[1.6, 4.7], 0.8];  // keys' depth range, height above the edge
+port_d = 4.1;                 // port centre
+plug_len = 6.7;               // USB-C plug shell
+
+// ---- Removal ----
+travel = 23;  swing = 8;      // slide to the left, then turn about the left panel's inner edge
+
+// ---- Front ----
+front_gap = 0.3;              // back of the acrylic to the glass
+overlap = [5, 7.5, 18, 74.5]; // panel over the glass: left, right, at the right corner tabs, |Z| where the tabs start
