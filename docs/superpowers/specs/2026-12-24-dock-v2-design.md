@@ -1,6 +1,6 @@
 # Tablet dock v2 design
 
-Status: approved by the user on 2026-12-24. Builds on [the first design](2026-10-19-tablet-dock-design.md) and on the printed prototype (tag `v1`). Where the two disagree, this document wins; anything it does not mention stays as in v1.
+Status: approved by the user on 2026-12-24. Amended the same day: where "Changes to the spec, settled here" in the [build plan](../plans/2026-12-24-dock-v2.md) differs from this document (detent force, rim, slots, slot test loads, bridge length), the plan wins. Builds on [the first design](2026-10-19-tablet-dock-design.md) and on the printed prototype (tag `v1`). Where the two disagree, this document wins; anything it does not mention stays as in v1.
 
 Depths are measured backward from the front of the tablet's glass (glass = 0) unless stated. X, Z and left/right are as in v1: seen by the occupant, origin at the tablet's centre. Millimetres and degrees.
 
