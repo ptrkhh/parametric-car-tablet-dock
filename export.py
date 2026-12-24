@@ -15,20 +15,20 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tests"))
-from test_geometry import DOCK, KINDS, PRINTABLE, render_stl, stl_bounds, workers  # noqa: E402
+from test_geometry import DOCK, KINDS, PRINTABLE, render_stl, solid_count, stl_bounds, workers  # noqa: E402
 
 OUT = ROOT / "build" / "prototype"
 GAPS = (0.3, 0.5, 0.7)  # fit variants named in docs/validation.md
 SOURCES = ["README.md", "cad/dock.scad", "cad/parameters.scad", "tests/geometry_checks.scad",
-           "tests/test_geometry.py", "docs/measurements.md", "docs/validation.md"]
+           "tests/test_geometry.py", "docs/measurements.md", "docs/validation.md", "grams.py", "fea.py", "fea_dock.py"]
 # name, OpenSCAD eye and centre, overrides. Orthographic, so only the direction matters.
 VIEWS = [
     ("assembly-front", "0,-550,160,0,25,130", {}),
     ("assembly-rear", "400,500,330,0,25,145", {}),
     ("release", "380,-500,300,0,40,130", {"slide_mm": 8, "release_yaw_deg": 12}),
     ("release-top", "0,0,650,0,30,100", {"slide_mm": 8, "release_yaw_deg": 12}),
-    ("high-pitch-up", "350,-500,300,0,65,160", {"height_mm": 50, "pitch_deg": 15}),
-    ("high-pitch-down", "350,-500,300,0,65,160", {"height_mm": 50, "pitch_deg": -15}),
+    ("high-pitch-up", "350,-500,300,0,65,160", {"height_mm": 115, "pitch_deg": 15}),
+    ("high-pitch-down", "350,-500,300,0,65,160", {"height_mm": 115, "pitch_deg": -15}),
     ("low-pitch-down", "350,-500,300,0,40,40", {"pitch_deg": -15}),
     ("feet-angles", "380,500,290,0,65,130", {"foot_roll": [15, -15, 15], "foot_pitch": [-15, 15, -15]}),
 ]
@@ -50,7 +50,7 @@ def build(job):
     assert count and stl, f"{name}: empty render"
     lo, hi = stl_bounds(stl)
     assert abs(lo[2]) < 0.01, f"{name}: not on the bed, min Z {lo[2]}"
-    assert re.findall(r"Volumes:\s+(\d+)", log) in ([], ["2"]), f"{name}: not one connected solid"
+    assert solid_count(stl) == 1, f"{name}: not one connected solid"
     (OUT / f"{name}.stl").write_bytes(stl)
     return {"file": f"{name}.stl", "overrides": defines, "sha256": hashlib.sha256(stl).hexdigest(),
             "bounds_mm": [lo, hi], "size_mm": [round(b - a, 3) for a, b in zip(lo, hi)]}

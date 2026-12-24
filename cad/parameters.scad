@@ -8,7 +8,7 @@ height_mm = 0;          // locked height travel
 pitch_deg = 0;          // locked pitch relative to the nominal installed angle
 slide_mm = 0;           // removal step 1: leftward travel, >= 0
 release_yaw_deg = 0;    // removal step 2: left edge inward / right edge outward, >= 0
-lift_mm = 0;            // removal step 3: upward lift, >= 0
+pull_mm = 0;            // removal step 3: pull along the tilted tablet toward the occupant's right, >= 0
 
 // ---- Samsung Galaxy Tab S7 SM-T875, published nominal ----
 tablet_w = 253.8;       // X, landscape width
@@ -30,14 +30,20 @@ plug_engagement = 6;    // USB-C insertion depth; unmeasured
 release_travel = 8;     // leftward slide before yaw; must exceed plug_engagement + clearance
 release_yaw = 12;       // yaw that moves the left end behind the left roof
 yaw_relief = 15;        // wedge angle of the left pocket behind the tablet; > release_yaw
-wall = 3;               // cradle wall thickness
+wall = 3;               // cradle wall thickness: lips, roofs, hooks
+end_wall = 3;           // left wall (slide stop)
 floor_t = 6;            // bottom rail thickness under the tablet
-back_t = 4;             // top-right rear rail depth
-spine = [20, 12];       // central rear contact width (X) and depth (Y)
+back_t = 4;             // top-right rear rail depth; deeper overhangs its lattice and needs support
+floor_web = [6, 30, 18]; // floor plate behind the tablet: thickness, depth behind the tablet back at the rail, at the ends
 lip_overlap = 5;        // left lip over the front bezel
 roof_len = 14;          // left roof along the top edge, from the docked left edge
 hook_h = 22;            // right corner hook length along the edge
 rail_h = 12;            // top-right rear rail height
+lattice = [1.6, 1.6, 18, 60]; // diagonal lattice under the top-right rail: thickness (Y), bar width, bar pitch; carries the print.
+                          // Last: reach of its solid gusset at the box rail. A thicker lattice draws supports, a longer gusset does not
+tie = [3.6, 5, 2, 30, 10, 6]; // rear tie of the top-right corner: width, height, thickness of the web that carries it;
+                          // reach of its crest and of its fillet at the box rail; haunch start ahead of the right roof;
+                          // leg of the fillet along the rail
 end_depth = 30;         // left end wall depth behind the tablet back
 detent_preload = 1;     // bump apex interference with the docked lower-left corner
 detent_rise = 1.5;      // bump apex height above the floor
@@ -72,68 +78,69 @@ speaker_h = 16;                  // speaker opening height
 control_x = [-95, -45];          // power and volume keys on the top edge
 
 // ---- Central support (PROVISIONAL; installation height and viewing angle unmeasured) ----
-// A short fixed post carries the pitch fork; the height slide sits behind the tablet, between
-// the pitch carriage and a rail on the cradle, so the screen can hang below the tape faces.
-height_travel = 50;        // locked height range, along the cradle's own vertical (tilts with pitch)
+// One M5 bolt locks height and pitch. A fork on the base (two cheeks) straddles a hollow box rail
+// on the cradle; the bolt is the pitch axis and passes through a slot in the rail. A toothed shoe
+// between the rail and one cheek carries a rack toward the rail (height) and face teeth toward
+// the cheek (pitch). The slide sits behind the tablet, so the screen can hang below the tape faces.
+height_travel = 115;       // locked height range, along the cradle's own vertical (tilts with pitch)
+rack = [2.5, 0.9, 0.25];   // height index: ridge pitch, ridge height, crest flat; flanks at `overhang`
 pitch_range = 15;          // ± locked pitch about the nominal angle
 pitch_step = 5;            // face-tooth index
 nominal_pitch = 0;         // installed screen pitch at pitch_deg = 0; vertical until measured
-tablet_bottom_z = -29;     // tablet bottom above the pad plane at zero height and pitch; lower limit is vent flow (unmeasured)
+tablet_bottom_z = -83;     // tablet bottom above the pad plane at zero height and pitch: level with the bottom of a single-DIN
+                           // head unit under the dashboard top, which the tablet then covers like a double-DIN one
 pad_drop = 5;              // the tablet's lowest point must sit this far below the pad plane at zero height, every pitch
-pivot = [76, 9];           // pitch axis: Y behind the tablet, Z above the tablet centre at zero height (cradle frame)
-lug_t = 12;                // carriage lug thickness (X)
-lug_r = 30;                // carriage lug radius
-cheek_t = 8;               // post fork cheek thickness
-cheek_r = 32;              // fork cheek radius
-teeth_r = [18, 28];        // face-tooth annulus on the lug and the +X cheek
-teeth_play = 0.2;          // axial play at an index; about 0.4 to 0.6 degrees of rotational play
-tongue = [21, 18];         // height rail head on the cradle, X × Y; X keeps the sleeve inside the M5 bolt length
-rail_web = 10;             // web joining the rail head to the spine (X)
-carriage_h = 60;           // carriage sleeve length along the rail, centred on the pivot
-slide_gap = 0.3;           // per side between rail head and sleeve
-sleeve_wall = [6, 4];      // side walls (X; carry the clamp nut), front lips and back wall (Y)
-bridge_top = 18;           // bridge plate top, where the post stands, above the pad plane
-flange = [70, 50, 5];      // post flange X, Y, Z
-flange_front = 14;         // flange front edge ahead of the pitch axis (Y); clears the cradle at -15 degrees
-min_overlap = 25;          // retained slide engagement at both ends of the travel
+pivot = [28.5, 56];        // pitch axis: Y behind the tablet centre plane, Z above the tablet centre at zero height (cradle frame)
+rail = [14, 2.8, 3.5, 1.2];  // box rail: width (X), side and rear walls, front wall (the rear contact), cross webs
+joint_w = 30;              // shoe, rack and cheek heads along Y, centred on the pitch axis
+cheek_t = [5, 7, 5];       // fork cheeks (X): plain head, toothed head with the nut pocket, arm plates
+cheek_r = 20;              // cheek head and shoe radius; at zero height the heads stop 0.7 mm under the rear tie
+teeth_r = [11, 19];        // face-tooth annulus on the shoe and the +X cheek
+teeth_play = 0.2;          // axial play at an index, at the rack, the face teeth and the plain cheek
+shoe_t = 3;                // shoe core between its rack and its face teeth
+fork_foot = [56, 118];     // cheek feet on the base (installed Y); the front clears the rail by 1 mm at -15 degrees,
+                           // the rear ends inside the cross beam, so the beam lands on the hub
 m5 = [5.6, 8.4, 4.4, 8.5, 5]; // clearance hole, nut pocket across flats, pocket depth, head diameter, head height
-m5_len = 35;               // the only purchased screw: every adjustment clamp takes this M5 length
+m5_len = 35;               // the only purchased screw: every clamp takes this M5 length
 washer5 = [10, 1];         // M5 washer OD, thickness
 
-// ---- Standard base: bridge and three identical tape feet (PROVISIONAL; no dashboard measured) ----
-foot_spacing = 140;        // between the feet's pivot centres (X)
-foot_y = 108;              // feet centre line (installed Y), behind the swept cradle
-pad = [50, 70, 6];         // flat tape pad X, Y, thickness
+// ---- Standard base: box-girder bridge and three identical ball feet (PROVISIONAL; no dashboard measured) ----
+foot_spacing = 140;        // between the front feet's ball centres (X)
+foot_y = 122;              // front feet centre line (installed Y), behind the swept cradle
+pad = [50, 70, 2.4];       // flat tape pad X, Y, plate thickness
 pad_r = 8;                 // pad corner radius
-pad_offset = 10;           // pad centre outboard of its pivots, so a tilted pad passes under the bridge arms
+pad_rib = [1.6, 5];        // pad stiffening ribs: thickness, height at the neck
 foot_pitch = [0, 0, 0];    // [left, right, rear] about X; + raises the pad's inward (+Y) edge
 foot_roll = [0, 0, 0];     // [left, right, rear] about Y; + lowers the pad's occupant-right (+X) edge
 foot_range = 15;           // ± per axis
-pivot_a_z = 19;            // lower foot pivot (axis X) above the pad plane
-pivot_b_z = 40;            // upper foot pivot (axis Y) above the pad plane
-foot_lug = 16;             // lug thickness between cheeks
-foot_gap = 1;              // washer gap each side of a lug
-foot_cheek = 6;            // cheek thickness
-bridge = [70, 63, 8];      // plate X, Y (from the flange front back past the foot pivots), Z; top at bridge_top
+ball = [16, 17, 9.5];      // ball diameter, ball centre above the pad plane, neck diameter
+socket = [0.15, 4, 18, 40]; // split socket: radial clearance, wall at the equator, grip below and above the equator (degrees of latitude)
+pinch = [30, 11, 13.5, 2, 16.5, 5.5]; // socket clamp bar: length (the M5 joint), width, bolt axis from the ball centre, slit, height, bottom chamfer
 nose_gap = 10;             // dashboard nose allowance: nothing below the pad plane within this of the pads' front edge
+tube = [1.6, 16];          // hollow girders: wall, width of the cross beam and of the tail end
+girder_h = [28, 26, 12, 22, 10, 8]; // girder heights: hub, tail root, tail end, cross beam at the hub, at the feet;
+                           // leg of the fillets between the cross beam and the hub
 // The screen hangs ahead of the front feet, so the dock tips forward. A tail carries a third foot
-// and a weight tray toward the windshield: the weights cancel the pull on the rear tape.
-// Weights are cheaper than printed length, so the tail is short and the tray roomy; no printed
+// and an open shelf toward the windshield: stick-on weights there cancel the pull on the rear tape.
+// Weights are cheaper than printed length, so the tail is short and the shelf roomy; no printed
 // part is meant to act as weight.
 rear_reach = 150;          // rear foot behind the front feet (Y); longer needs fewer weights
-tail_w = 20;               // tail beam width (X), on the centre line from the bridge plate to the tray
-ballast = [100, 80, 20];   // weight tray inside X, Y, Z, beside the rear foot
-ballast_wall = 2.5;        // tray walls, floor and lid
-lid_fit = [1.2, 0.3, 0.6]; // sliding lid: lip foot on the rim, running clearance, detent bump height
+ballast = [100, 80, 20];   // weights' envelope on the shelf X, Y, Z, beside the rear foot
+shelf = [1.6, 1.2, 6, 22];  // shelf plate, rib thickness, rib and rim height at the outer edge, rib height at the tail
 
 // ---- Housing: OEM-style surround on the front and sides; the back stays open (PROVISIONAL) ----
-shell_t = 2.5;             // wall thickness
-shell_gap = 0.5;           // gap from the shell to the cradle, cover and hooks it hides
+shell_t = 1.6;             // wall thickness: four 0.4 mm lines, prints solid
+shell_gap = 0.5;           // seam between the fixed housing and the end cap
+shell_out = 3;             // outer surface outside the cover, hooks and roofs it hides; fixes the look whatever the wall
 shell_r = [14, 4];         // corner radius seen from the front, edge round on the front and back edges
 hook_chamfer = 9;          // outer corners of the right hooks, so they stay inside the rounded corners
 cap_snap = [15, 74];       // end cap snap tongues: X from the tablet edge, ±Z through the right hooks
+key_hole = [5, 18, 4];     // top cover opening over the keys: margin beyond control_x at each end, depth (Y) centred on
+                           // the tablet's edge (a fingertip reaches 6.5 mm down to the keys), corner radius
+cover_tab = [2, 0.2];      // top cover tabs: reach under the fixed skin, clearance above and below
 
 // ---- Print service ----
+overhang = 40;             // steepest face, in degrees from vertical, that is designed to print without support
 build_volume = [0, 0, 0];  // usable ABS volume X, Y, Z; 0 = not yet supplied, fit unverified
 
 // ---- Motion sample: reduced cradle and surrogate with the same retention geometry ----

@@ -5,8 +5,7 @@
 include <parameters.scad>
 
 parts = ["reference", "assembly", "cradle", "motion_sample", "surrogate", "insert", "cover", "fit_sample",
-         "end_cap", "post", "carriage", "pitch_joint", "slide_sample", "bridge", "ballast_lid", "foot_yoke",
-         "tape_foot"];
+         "end_cap", "top_cover", "fork", "shoe", "slide_sample", "bridge", "tape_foot", "fea"];
 connectors = ["essager", "cd0700"];
 
 function member(x, list) = len([for (v = list) if (v == x) v]) > 0;
@@ -20,24 +19,29 @@ module validate() {
     assert(clearance > 0, "clearance must be positive");
     assert(release_travel > plug_engagement + clearance, "release_travel must exceed plug_engagement + clearance");
     assert(yaw_relief > release_yaw, "yaw_relief must exceed release_yaw");
+    assert(control_x[0] - key_hole[0] >= -tablet_w / 2 + roof_len + 3 && control_x[1] + key_hole[0] <= rail[0] / 2,
+           "the key opening must lie in the top cover, left of its rib on the rear rail");
     assert(0 < detent_preload && detent_preload < detent_rise && detent_rise < corner_r,
            "detent needs 0 < preload < rise < corner_r");
     assert(insert_clearance > 0 && insert_clearance <= 1, "insert_clearance must be in (0, 1]");
     assert(connector_gap - clearance - insert_clearance >= 0.4,
            "insert wall between tablet and connector body too thin");
     assert(height_mm >= 0 && height_mm <= height_travel, "height_mm out of range");
+    assert(height_mm % rack[0] == 0, "height_mm must be a multiple of the rack pitch");
+    assert(rack[0] >= 2 * ridge_w(), "rack ridges overlap");
     assert(abs(pitch_deg) <= pitch_range, "pitch_deg out of range");
     assert(pitch_deg % pitch_step == 0 && nominal_pitch % pitch_step == 0,
            "pitch_deg must be a multiple of pitch_step");
-    assert(carriage_h >= min_overlap, "carriage_h below min_overlap");
-    assert(pivot_z() - fork_drop() >= post_seat(), "post too short for the pivot height");
-    assert(pivot[0] - cheek_r >= sleeve_y()[1] + 1, "fork cheeks must clear the carriage sleeve");
-    assert(flange_y()[0] + bridge[1] >= foot_y + cheek_x()[1], "bridge plate must reach the foot pivots");
+    // The -X cheek stands behind the left half, which swings inward by yaw_relief when the tablet comes out.
+    assert(pivot[0] - head_reach() >= tablet_t / 2 - fork_x()[0] * tan(yaw_relief) + clearance,
+           "fork cheeks must clear the tablet's removal path");
+    // The cheeks' front edge rises from the foot at the printable overhang; the nut needs material below it.
+    assert(pivot_z() - 8 >= base_z() + (fork_foot[0] - pivot[0]) / tan(overhang), "fork too short for the pivot height");
     assert(max([for (a = concat(foot_pitch, foot_roll)) abs(a)]) <= foot_range, "foot angles out of range");
     assert(len(foot_pitch) == 3 && len(foot_roll) == 3, "foot_pitch and foot_roll take [left, right, rear]");
-    assert(rear_reach >= pad[1] / 2 + ballast[1] / 2 + ballast_wall + 10, "rear_reach too short: the tray would meet the front pads");
+    assert(rear_reach >= pad[1] / 2 + ballast[1] / 2 + 10, "rear_reach too short: the shelf would meet the front pads");
     // One bolt size: under a washer, the tip must pass the 4 mm nut seated on its pocket floor.
-    assert(max(2 * sleeve_x(), fork_x()[1] - fork_x()[0], 2 * cheek_x()[1]) <= m5_len - washer5[1] + m5[2] - 4,
+    assert(max(fork_x()[1] - fork_x()[0], pinch[0]) <= m5_len - washer5[1] + m5[2] - 4,
            "a clamped joint is too wide for the standard M5 bolt");
 }
 
@@ -49,11 +53,11 @@ module tablet_envelope(w = tablet_w, t = tablet_t, h = tablet_h, r = corner_r) {
             rotate([90, 0, 0]) cylinder(r = r, h = t, center = true);
 }
 
-// Removal sequence: slide left, yaw clockwise from above about the rear contact, lift.
-module tablet_pose(slide_mm, release_yaw_deg, lift_mm) {
-    translate([0, 0, lift_mm])
-        translate(yaw_pivot) rotate([0, 0, -release_yaw_deg]) translate(-yaw_pivot)
-            translate([-slide_mm, 0, 0]) children();
+// Removal sequence: slide left, yaw clockwise from above about the rear contact, pull out along
+// the tablet's own plane toward the occupant's right. The closed top blocks a lift.
+module tablet_pose(slide_mm, release_yaw_deg, pull_mm) {
+    translate(yaw_pivot) rotate([0, 0, -release_yaw_deg]) translate(-yaw_pivot)
+        translate([pull_mm - slide_mm, 0, 0]) children();
 }
 
 // Port recess deep enough for the plug shell.
@@ -73,6 +77,7 @@ module tablet_reference() {
 // faces the tablet must move past (lips, roofs, hooks) keep `clearance`.
 function front_y() = -tablet_t / 2 - clearance;                 // rear face of lips and hooks
 function stop_x(w) = -w / 2 - release_travel - clearance;        // left wall: stop after release travel
+function end_x(w) = stop_x(w) - end_wall;                         // left wall's outer face
 function hook_x(w) = w / 2 - (release_travel - clearance);       // right hooks release beyond this slide
 // Detent bump apex: `detent_rise` above the floor, `detent_preload` inside the docked corner arc.
 function detent_x(w) = -w / 2 + corner_r
@@ -93,56 +98,88 @@ module seat(w, h) {
 }
 
 // Left wall (slide stop), lip (outward capture) and roof (upward capture).
-// The roof is short enough that the yawed left end lifts behind it.
-module left_end(w, h) {
+// The yawed left end swings in behind the roof. Its underside rises from the
+// lip toward the rear at the printable overhang and passes `clearance` above the tablet's front
+// top edge, so the corner is held down as closely as under a flat roof (the detent needs that)
+// and only the part past the lip's edge needs support; ztop is where it ends.
+function roof_dip() = clearance / tan(overhang);                 // the underside's start below h / 2 + clearance, at the lip
+function roof_y(ztop, h) = front_y() + (ztop - h / 2 - clearance + roof_dip()) * tan(overhang);   // rear edge of the left roof
+module left_end(w, h, ztop) {
     x0 = stop_x(w);
     y0 = front_y() - wall;
     z0 = -h / 2 - floor_t;
     z1 = h / 2 + clearance + wall;
-    translate([x0 - wall, y0, z0]) cube([wall, tablet_t / 2 + end_depth - y0, z1 - z0]);
-    translate([x0 - wall, y0, z0]) cube([-w / 2 + lip_overlap - x0 + wall, wall, z1 - z0]);
-    translate([x0 - wall, y0, h / 2 + clearance]) cube([-w / 2 + roof_len - x0 + wall, tablet_t / 2 + clearance - y0, wall]);
+    zr = h / 2 + clearance;
+    box([end_x(w), x0], [y0, tablet_t / 2 + end_depth], [z0, z1]);
+    box([end_x(w), -w / 2 + lip_overlap], [y0, front_y()], [z0, z1]);
+    plate_yz([end_x(w), -w / 2 + roof_len]) polygon([[y0, zr], [front_y(), zr - roof_dip()], [roof_y(ztop, h), ztop], [y0, ztop]]);
 }
 
-// Corner hooks: right stop, front overlap that blocks yaw until the slide passes hook_x,
-// and a roof following the top-right corner arc for upward capture. With the connector
-// bay they widen and deepen to carry the bay's side rails, lose their outer corners to the
-// end cap's rounded corners, and have a window each for the end cap's snap tongues.
+// Corner hooks: right stop and front overlap that blocks yaw until the slide passes hook_x; they
+// are open above the tablet's corner (the right roof beside them captures the top edge). With
+// the connector bay they deepen to a rear beam that carries the bay's rails and the end cap's
+// snap windows, lose their outer corners to the end cap's rounded corners, and are joined by a
+// lip along the whole right edge and a wall behind the tablet's edge. Every underside of the top
+// hook either stands on those or leans out at the printable overhang, so it needs no support.
 module right_hooks(w, h, bay) {
     x0 = hook_x(w);
     x1 = w / 2 + (bay ? bay_w : wall);
     y0 = front_y() - wall;
     y1 = bay ? bay_y()[1] + mount_t : tablet_t / 2 + back_t;
+    zt = h / 2 - hook_h;                       // top hook's underside
+    k = 1 / tan(overhang);
     difference() {
-        for (top = [true, false]) {
-            z0 = top ? h / 2 - hook_h : -h / 2 - floor_t;
-            z1 = top ? h / 2 + clearance + wall : -h / 2 + hook_h;
-            translate([x0, y0, z0]) cube([x1 - x0, y1 - y0, z1 - z0]);
+        union() {
+            for (top = [true, false]) {
+                z0 = top ? zt : -h / 2 - floor_t;
+                z1 = top ? h / 2 + clearance + wall : -h / 2 + hook_h;
+                translate([x0, y0, z0]) cube([x1 - x0, y1 - y0, z1 - z0]);
+            }
+            if (bay) {
+                box([x0, w / 2], [y0, front_y()], [-zt - 1, zt + 1]);
+                box([x0, bay_x()[0] + wall], [y1 - 1.6, y1], [-zt - 1, zt + 1]);
+                box([x0, x0 + 1.6], [tablet_t / 2 + 1, y1], [-zt - 1, zt + 1]);
+            }
         }
-        seat(w, h);
+        hull() { seat(w, h); translate([0, 0, 2 * wall]) seat(w, h); }
         if (bay) {
             for (z = [h / 2 + clearance + wall, -h / 2 - floor_t]) translate([x1, 0, z]) rotate([0, 45, 0])
                 cube([hook_chamfer * sqrt(2), 100, hook_chamfer * sqrt(2)], center = true);
             for (s = [-1, 1]) translate(cap_snap_at(s)) snap_window(y0 - 1, y1 + 1, s);
+            // Right of the tablet's edge only the stop wall and the rear beam remain.
+            box([w / 2 + wall, x1 + 1], [y0 - 1, bay_y()[1]], [-h, h]);
+            box([w / 2 + 0.8, x1 + 1], [y0 - 1, front_y()], [-h, h]);
+            // Top hook: the stop wall's underside rises toward the front, the rear beam's toward the wall.
+            plate_yz([w / 2, w / 2 + wall + 1]) polygon([[tablet_t / 2, zt - 1], [front_y(), zt - 1], [front_y(), zt + (tablet_t / 2 - front_y()) * k]]);
+            plate_xz([bay_y()[1], y1 + 1]) let(xa = bay_x()[0] + wall, xb = x1 - 4.5)
+                polygon([[xa, zt - 1], [xb, zt - 1], [xa, zt + (xb - xa) * k]]);
         }
     }
 }
 
 // Roof over the top edge just left of the hooks: upward capture while the plug is still in,
 // where the corner arc has slid out from under the hook roof. It has no front overlap, so the
-// right end swings out beneath it; the yawed tablet lifts clear in front of it.
+// right end swings out beneath it; the yawed tablet pulls out in front of it.
 function right_roof_x(w) = w / 2 - corner_r - plug_engagement - 2;
-module right_roof(w, h) {
-    box([right_roof_x(w), hook_x(w) + 1], [front_y(), tablet_t / 2 + clearance], [h / 2 + clearance, h / 2 + clearance + wall]);
+// Its underside rises from the rear rail toward the front at the printable overhang and passes
+// `clearance` above the tablet's rear top edge.
+module right_roof(w, h, ztop) {
+    zr = h / 2 + clearance - roof_dip();
+    yr = tablet_t / 2 + clearance;
+    plate_yz([right_roof_x(w), hook_x(w) + 1]) polygon([[yr, zr], [yr - (ztop - zr) * tan(overhang), ztop],
+        [tablet_t / 2 + back_t, ztop], [tablet_t / 2 + back_t, h / 2 - 0.1], [yr, h / 2 - 0.1]]);
 }
 
-// Central rear contact (the yaw pivot) and the top-right rear rail, cut by the yaw pocket.
-module back_frame(w, h) {
+// Rear contact: the box rail's front wall at X=0 (the yaw pivot) and the top-right rear rail, cut by
+// the yaw pocket. The motion sample has a plain block in place of the rail.
+module back_frame(w, h, full) {
     difference() {
         union() {
-            translate([-spine[0] / 2, tablet_t / 2, -h / 2 - floor_t]) cube([spine[0], spine[1], h + floor_t]);
+            if (full) rail(h);
+            else translate([-rail[0] / 2, tablet_t / 2, -h / 2 - floor_t]) cube([rail[0], 12, h + floor_t]);
             // Rail stays below the tablet top edge, hidden from the occupant view.
-            translate([0, tablet_t / 2, h / 2 - rail_h]) cube([w / 2 + wall, back_t, rail_h]);
+            translate([full ? rail[0] / 2 - 0.5 : 0, tablet_t / 2, h / 2 - rail_h])
+                cube([w / 2 + wall - (full ? rail[0] / 2 - 0.5 : 0), back_t, rail_h]);
         }
         yaw_pocket(w, h);
     }
@@ -150,13 +187,23 @@ module back_frame(w, h) {
 
 // Floor tongue rooted toward the centre; its free end carries the detent bump.
 function tongue_x(w) = detent_x(w) - detent_rise - 1;
+function floor_y() = tablet_t / 2 + 2;                          // rear edge of the full-thickness floor
 
-module bottom_rail(w, h) {
-    x0 = stop_x(w) - wall;
+module bottom_rail(w, h, full) {
+    x0 = end_x(w);
+    x1 = w / 2 + wall;
     y0 = front_y() - wall;
+    zf = -h / 2 - floor_t;
     difference() {
-        translate([x0, y0, -h / 2 - floor_t]) cube([w / 2 + wall - x0, tablet_t / 2 + spine[1] - y0, floor_t]);
-        translate([tongue_x(w) - detent_gap, -detent_tongue[1] / 2 - detent_gap, -h / 2 - floor_t - 1])
+        union() {
+            box([x0, x1], [y0, full ? floor_y() : tablet_t / 2 + 12], [zf, -h / 2]);
+            // Thin plate behind the tablet, deepest at the rail: a flat beam that takes fore/aft
+            // loads from both ends to the rail.
+            if (full) translate([0, 0, zf]) linear_extrude(floor_web[0]) polygon([
+                [x0, y0], [x0, tablet_t / 2 + floor_web[2]], [-rail[0] / 2 - 20, tablet_t / 2 + floor_web[1]],
+                [rail[0] / 2 + 20, tablet_t / 2 + floor_web[1]], [x1, tablet_t / 2 + floor_web[2]], [x1, y0]]);
+        }
+        translate([tongue_x(w) - detent_gap, -detent_tongue[1] / 2 - detent_gap, zf - 1])
             cube([detent_tongue[0] + detent_gap, detent_tongue[1] + 2 * detent_gap, floor_t + 2]);
     }
     translate([tongue_x(w), -detent_tongue[1] / 2, -h / 2 - detent_tongue[2]])
@@ -254,57 +301,74 @@ module connector_cover() {
 }
 
 // Rear mount behind the insert with windows for the cover's tongues, tied to both corner hooks by
-// side rails at the outer edge; the space beside the rails stays open for cables.
+// a rail at each side; the space between the rails stays open for cables and speaker sound.
 module connector_mount(h) {
     y = [bay_y()[1], bay_y()[1] + mount_t];
     x1 = bay_x()[1];
     difference() {
         union() {
             box(bay_x(), y, bay_z());
-            box([x1 - 5, x1], y, [bay_z()[1] - 1, h / 2 - hook_h + 1]);
-            box([x1 - 5, x1], y, [-h / 2 + hook_h - 1, bay_z()[0] + 1]);
+            for (x = [[x1 - 5, x1], [bay_x()[0], bay_x()[0] + wall]]) {
+                box(x, y, [bay_z()[1] - 1, h / 2 - hook_h + 1]);
+                box(x, y, [-h / 2 + hook_h - 1, bay_z()[0] + 1]);
+            }
         }
         cover_windows();
+        // The mount's lower edge rises from the outer rail at the printable overhang.
+        plate_xz([y[0] - 1, y[1] + 1]) let(xa = bay_x()[0] + wall, xb = x1 - 4.5)
+            polygon([[xa, bay_z()[0] - 0.01], [xb, bay_z()[0] - 0.01], [xa, bay_z()[0] + (xb - xa) / tan(overhang)]]);
     }
 }
 
-// ---- Central support ----
-// Installed frame: pad plane at Z=0. The post is fixed. The carriage turns about the pivot line
-// (X axis through [0, pivot[0], pivot_z()]); the cradle turns with it and slides along it by the
-// height setting, in its own pitched Z. So the slide length sits behind the tablet, not under it.
+// ---- Central support: one bolt for height and pitch ----
+// Installed frame: pad plane at Z=0. The fork is part of the base. The cradle turns about the pivot
+// line (X axis through [0, pivot[0], pivot_z()]) and slides along its own pitched Z by the height
+// setting, so the slide length sits behind the tablet, not under it. Clamped stack along X, the rail
+// centred on X=0: plain cheek, rail, rack, shoe, face teeth, toothed cheek.
 function lift0() = tablet_bottom_z + tablet_h / 2;              // cradle origin Z at zero height and pitch
 function pivot_z() = lift0() + pivot[1];                        // installed pivot Z, fixed
-function post_seat() = bridge_top + flange[2];                  // flange top
-function teeth_k() = sin(pitch_step / 4);                       // 45-degree flanks
-function lug_mid() = lug_t / 2 + teeth_k() * teeth_r[1] + 0.4;  // lug tooth mid-plane
-function cheek_in() = lug_mid() + teeth_play + teeth_k() * teeth_r[1] + 0.4; // +X cheek inner plane
-function fork_x() = [-(lug_t / 2 + teeth_play + cheek_t), cheek_in() + cheek_t];
-function fork_drop() = cheek_r + 6;                             // fork bottom below the pivot
+function teeth_k() = tan(overhang) * sin(pitch_step / 2) / 2;   // tooth half-height per radius: flanks at `overhang`
+function tooth_h() = teeth_k() * teeth_r[1] + 0.4;              // tooth mid-plane above its base plane
+function shoe_x() = let(x0 = rail[0] / 2 + rack[1] + teeth_play) [x0, x0 + shoe_t];
+function teeth_mid() = shoe_x()[1] + tooth_h();                 // shoe tooth mid-plane
+function cheek_in() = teeth_mid() + teeth_play + tooth_h();     // toothed cheek's inner plane
+function cheek_out() = -rail[0] / 2 - teeth_play;               // plain cheek's inner plane
+function fork_x() = [cheek_out() - cheek_t[0], cheek_in() + cheek_t[1]];
 function mean(v) = (v[0] + v[1]) / 2;
-// Rail head (cradle frame Y), carriage sleeve around it, and the head's Z span: the sleeve stays
-// fully on the head from zero to full height; 2 mm spare at each end.
-function head_y() = let(y0 = tablet_t / 2 + spine[1] + clearance + sleeve_wall[1] + slide_gap) [y0, y0 + tongue[1]];
-function sleeve_y() = [head_y()[0] - slide_gap - sleeve_wall[1], head_y()[1] + slide_gap + sleeve_wall[1]];
-function sleeve_x() = tongue[0] / 2 + slide_gap + sleeve_wall[0];
-function rail_z() = [pivot[1] - height_travel - carriage_h / 2 - 2, pivot[1] + carriage_h / 2 + 2];
-function flange_y() = [pivot[0] - flange_front, pivot[0] - flange_front + flange[1]];
+// Furthest a cheek head reaches toward the tablet over the pitch range (cradle frame).
+function head_reach() = joint_w / 2 * cos(pitch_range) + sqrt(pow(cheek_r, 2) - pow(joint_w / 2, 2)) * sin(pitch_range);
+function rail_y() = [tablet_t / 2, pivot[0] + joint_w / 2];
+function rail_z() = [pivot[1] - height_travel - cheek_r, pivot[1] + cheek_r];  // rack zone, cradle frame
 
 module pitched(pp) translate([0, pivot[0], pivot_z()]) rotate([-(nominal_pitch + pp), 0, 0])
     translate([0, -pivot[0], -pivot_z()]) children();
 module installed(hh, pp) pitched(pp) translate([0, 0, lift0() + hh]) children();
+module at_pivot() translate([0, pivot[0], pivot_z()]) children();
 
-module along_x(x0, x1, r) translate([x0, 0, 0]) rotate([0, 90, 0]) cylinder(r = r, h = x1 - x0);
-module nut_pocket(x_out, af, depth) // hex pocket entering from the +X face at x_out
-    translate([x_out - depth, 0, 0]) rotate([0, 90, 0]) cylinder(d = af / cos(30), h = depth + 1, $fn = 6);
+module along_y(y0, y1, r) translate([0, y0, 0]) rotate([-90, 0, 0]) cylinder(r = r, h = y1 - y0);
+// Bolt hole along X whose roof (toward +Z, or +Y with up_y) rises to a narrow flat at the printable
+// overhang, so it prints lying down without support.
+module bore_2d(r) hull() { circle(r); let(t = r + 0.05) translate([0, t]) square([2 * (r / sin(overhang) - t) * tan(overhang), 0.01], center = true); }
+module bore_x(x0, x1, r, up_y = false) rotate([up_y ? -90 : 0, 0, 0]) plate_yz([x0, x1]) bore_2d(r);
+module bore_y(y0, y1, r) rotate([0, 0, 90]) bore_x(y0, y1, r);
+module nut_pocket(x_out, af, depth) // hex pocket entering from the +X face at x_out, a flat toward +Z
+    translate([x_out - depth, 0, 0]) rotate([0, 90, 0]) rotate([0, 0, 30]) cylinder(d = af / cos(30), h = depth + 1, $fn = 6);
+// 2D (a, b) to a plate normal to X: a along Y, b along Z.
+module plate_yz(x) translate([x[0], 0, 0]) rotate([90, 0, 90]) linear_extrude(x[1] - x[0]) children();
+// 2D (a, b) to a plate normal to Y: a along X, b along Z.
+module plate_xz(y) translate([0, y[1], 0]) rotate([90, 0, 0]) linear_extrude(y[1] - y[0]) children();
 
-// Ring of 45-degree face teeth about the X axis, every flank through [mid, 0, 0] (Hirth form).
+// Ring of face teeth about the X axis, every flank through [mid, 0, 0] (Hirth form).
 // Material lies on the -X side of the toothed surface, down to x = base; `odd` selects tips.
-module face_teeth(mid, base, odd) {
+// The ring's inner and outer rims slope away to the base at the printable overhang, so the
+// ring prints on a wall without support.
+module face_teeth(mid, base, odd) if (part != "fea") {   // the analysis body is bonded at the joint; teeth only slow its mesher
     n = 2 * round(360 / pitch_step);
     k = teeth_k();
+    d = [for (r = teeth_r) (mid + k * r - base) * tan(overhang)];
     pts = [for (j = [0 : n - 1], p = [0 : 3]) let(
-        a = j * 360 / n, r = teeth_r[p % 2],
-        x = p < 2 ? mid + ((j % 2 == 1) == odd ? k : -k) * r : base)
+        a = j * 360 / n, r = teeth_r[p % 2] + (p < 2 ? 0 : p == 2 ? -d[0] : d[1]),
+        x = p < 2 ? mid + ((j % 2 == 1) == odd ? k : -k) * teeth_r[p % 2] : base)
         [x, r * cos(a), r * sin(a)]];
     faces = [for (j = [0 : n - 1], f = [0 : 3]) let(i = 4 * j, m = 4 * ((j + 1) % n))
         f == 0 ? [i, m, m + 1, i + 1] : f == 1 ? [i, i + 2, m + 2, m] :
@@ -312,224 +376,338 @@ module face_teeth(mid, base, odd) {
     polyhedron(pts, faces);
 }
 
-// Carriage lug in the pivot frame: plain -X face, face teeth on +X, web forward to Y = -web.
-module pitch_lug(web) {
-    difference() {
-        union() {
-            along_x(-lug_t / 2, lug_t / 2, lug_r);
-            face_teeth(lug_mid(), lug_t / 2 - 0.01, false);
-            box(span(0, lug_t / 2), [-web, 0], [-20, 20]);
-        }
-        along_x(-lug_t, lug_t, m5[0] / 2);
-    }
-}
+// Rack ridge along Y at height z on a face normal to X at x: flanks at `overhang`, flat crest,
+// rising toward dir (+1 or -1).
+function ridge_w() = rack[1] / tan(overhang) + rack[2] / 2;      // half width at the root
+module ridge(x, dir, y, z) if (part != "fea") translate([x, y[1], z]) rotate([90, 0, 0]) linear_extrude(y[1] - y[0])
+    polygon([[-0.01 * dir, -ridge_w()], [dir * rack[1], -rack[2] / 2], [dir * rack[1], rack[2] / 2], [-0.01 * dir, ridge_w()]]);
 
-// Height rail on the cradle spine (cradle frame): keyed head on a web. The head's slot carries the
-// clamp bolt and stops the travel; its top is free so the carriage slides on from above; its
-// underside slopes into the web for printing floor-down.
-module height_rail(h) {
-    hy = head_y();
-    z = rail_z();
+// Head shared by the shoe and both cheeks, seen along X: a disc with flat front and rear sides.
+module head_2d() intersection() { circle(r = cheek_r, $fn = 64); square([joint_w, 2 * cheek_r], center = true); }
+
+// Box rail on the cradle (cradle frame): a hollow extrusion from the floor to the top edge whose
+// front wall is the tablet's rear contact. Closed cells give it the twisting stiffness a solid
+// bar would need three times the plastic for. The bolt's slot runs between two cross webs; the
+// +X side carries the rack. The rear of its foot is cut back so it clears the dashboard nose.
+function rail_cells() = let(t = rail[3], a = rail_y()[0] + rail[2], s = pivot[0] - m5[0] / 2, e = pivot[0] + m5[0] / 2,
+    m = (a + s - t) / 2) [[a, m - t / 2], [m + t / 2, s - t], [s, e], [e + t, rail_y()[1] - rail[1]]];
+module rail(h) {
     zf = -h / 2 - floor_t;
+    ry = rail_y();
+    rz = rail_z();
+    p = rack[0];
+    zc = rz[0] + cheek_r - sqrt(pow(cheek_r, 2) - pow(joint_w / 2, 2));   // the shoe's lowest rear corner
+    module side() polygon([[ry[0], zf], [tablet_t / 2 + floor_web[1], zf], [ry[1], zc], [ry[1], h / 2], [ry[0], h / 2]]);
     difference() {
         union() {
-            box(span(0, rail_web / 2), [tablet_t / 2 + spine[1] - 1, hy[0] + 1], [zf, z[1]]);
-            hull() {
-                box(span(0, tongue[0] / 2), hy, z);
-                box(span(0, tongue[0] / 2), [hy[0], hy[0] + 0.01], [max(z[0] - tongue[1], zf), z[0]]);
+            difference() {
+                intersection() { box(span(0, rail[0] / 2), ry, [zf, h / 2]); plate_yz(span(0, rail[0])) side(); }
+                intersection() {
+                    for (c = rail_cells()) box(span(0, rail[0] / 2 - rail[1]), c, [zf, h / 2]);
+                    plate_yz(span(0, rail[0])) offset(delta = -rail[1]) { side(); translate([ry[0], h / 2 - 1]) square([ry[1] - ry[0], 10]); }
+                }
+            }
+            intersection() {
+                for (n = [-floor(cheek_r / p) : floor((height_travel + cheek_r) / p)])
+                    ridge(rail[0] / 2, 1, span(pivot[0], joint_w / 2), pivot[1] - n * p);
+                plate_yz([0, rail[0]]) side();
             }
         }
-        box(span(0, tongue[0]), span(mean(hy), m5[0] / 2), [pivot[1] - height_travel - m5[0] / 2, pivot[1] + m5[0] / 2]);
+        // Slot with a pointed top, so it prints without support.
+        plate_yz(span(0, rail[0])) let(r = m5[0] / 2, z0 = pivot[1] - height_travel - r, z1 = pivot[1] + r)
+            polygon([[pivot[0] - r, z0], [pivot[0] + r, z0], [pivot[0] + r, z1], [pivot[0], z1 + r / tan(overhang)], [pivot[0] - r, z1]]);
     }
 }
 
-// Open cable clip behind the floor (cradle frame): the cable comes along the floor's back edge,
+// Shoe (pivot frame, turns and slides with the cradle): rack toward the rail, face teeth toward
+// the +X cheek. It prints standing on a flat side, so both toothed faces print as walls.
+module shoe() {
+    sx = shoe_x();
+    difference() {
+        union() {
+            plate_yz(sx) head_2d();
+            intersection() {
+                union() {
+                    face_teeth(teeth_mid(), sx[1] - 0.01, false);
+                    for (m = [-ceil(cheek_r / rack[0]) : ceil(cheek_r / rack[0])])
+                        ridge(sx[0], -1, span(0, joint_w / 2), (m + 0.5) * rack[0]);
+                }
+                plate_yz([sx[0] - rack[1] - 1, teeth_mid() + 2]) head_2d();
+            }
+        }
+        bore_x(sx[0] - rack[1] - 2, teeth_mid() + 3, m5[0] / 2, true);
+    }
+}
+
+// Open cable clip on the floor plate (cradle frame): the cable comes along the floor's back edge,
 // turns backward in a 6 mm channel whose lips (4 mm opening) hold a 5 mm cable laid in from
-// above, and leaves toward the post beside the carriage.
-function clip_x() = sleeve_x() + 9;
+// above, and leaves toward the base beside the fork.
+function clip_x() = fork_x()[1] + 8;
+function clip_y() = tablet_t / 2 + 12;
 module cable_clip() {
     c = cable_d;
     xc = clip_x();
     zc = -tablet_h / 2 + 8;                    // cable underside, level with the route along the floor
-    y0 = tablet_t / 2 + spine[1];
-    box(span(xc, c / 2 + 2), [y0 - 1, y0 + 13], [-tablet_h / 2 - floor_t, zc - 0.5]);
+    y0 = clip_y();
+    box(span(xc, c / 2 + 2), [y0, y0 + 13], [-tablet_h / 2 - floor_t, zc - 0.5]);
     for (s = [-1, 1]) {
         box(s > 0 ? [xc + c / 2 + 0.5, xc + c / 2 + 2] : [xc - c / 2 - 2, xc - c / 2 - 0.5], [y0 + 3, y0 + 13], [zc - 1, zc + c + 2]);
         box(s > 0 ? [xc + c / 2 - 0.5, xc + c / 2 + 0.5] : [xc - c / 2 - 0.5, xc - c / 2 + 0.5], [y0 + 3, y0 + 13], [zc + c + 0.5, zc + c + 2]);
     }
 }
 
-// Post: fork round the carriage lug (toothed +X cheek, plain -X cheek) on a ribbed flange. It
-// stands on the bridge plate and prints as one piece with it, so no bolts join them.
-module post() {
-    fx = fork_x();
-    fy = flange_y();
-    z0 = post_seat();
-    zb = pivot_z() - lug_r - 1.5;              // block top, below the lug
-    difference() {
-        union() {
-            translate([0, pivot[0], pivot_z()]) {
-                for (x = [[fx[0], fx[0] + cheek_t], [cheek_in(), fx[1]]]) hull() {
-                    along_x(x[0], x[1], cheek_r);
-                    box(x, span(0, tongue[1] / 2), [-fork_drop(), -fork_drop() + 1]);
-                }
-                mirror([1, 0, 0]) face_teeth(-(lug_mid() + teeth_play), -cheek_in() - 0.01, true);
-            }
-            box(fx, span(pivot[0], tongue[1] / 2), [z0 - 0.1, zb]);
-            box(span(0, flange[0] / 2), fy, [bridge_top, z0]);
-            for (x = [-10, 10], y = [pivot[0] - tongue[1] / 2, pivot[0] + tongue[1] / 2])
-                translate([x - 2, 0, 0]) rotate([90, 0, 90]) linear_extrude(4)
-                    polygon([[y, z0 - 0.1], [y < pivot[0] ? fy[0] : fy[1], z0 - 0.1], [y, zb]]);
+// Top-right corner brace (cradle frame). Pulling the tablet's top outward loads the top-right hook;
+// the rear rail alone would bend like a ruler. A rear tie from the hook to the rail's rear corner
+// makes the pair a triangle seen from above. The rail stands on a diagonal lattice web behind the
+// tablet's back and the tie on a thin solid web; both grow from the right-hand column at the
+// printable overhang. The lattice web also carries the top hook. Only the tie's last stretch
+// beside the rail, over the joint's path, bridges unsupported.
+// Web in the vertical plane from a (right) to b (left), both [x, y] at the web's rear face:
+// a strip `strip` wide at a, a free lower edge rising from zb to the top zt, diagonal bars between.
+module lattice_web(a, b, strip, zb, zt) {
+    len = norm(a - b);
+    run = (zt - zb) * tan(overhang);
+    module outline() polygon([[0, zb], [strip, zb], [strip, zt], [-len, zt], [-len, zt - 1], [-min(run, len), zt - 1]]);
+    module bars(ang) rotate(ang) for (i = [-30 : 30]) translate([i * lattice[2], 0]) square([lattice[1], 800], center = true);
+    translate([a[0], a[1], 0]) rotate([0, 0, atan2(a[1] - b[1], a[0] - b[0])]) {
+        plate_xz([-lattice[0], 0]) {
+            difference() { outline(); offset(delta = -lattice[1]) outline(); }
+            intersection() { outline(); union() { bars(overhang); bars(-overhang); translate([0, -500]) square([strip, 1000]); } }
         }
-        translate([0, pivot[0], pivot_z()]) {
-            along_x(fx[0] - 1, fx[1] + 1, m5[0] / 2);
-            nut_pocket(fx[1], m5[1], m5[2]);
+        plate_xz([-lattice[0], 0]) gusset_2d(len, zt, lattice[3]);
+    }
+}
+// Gusset growing out of the rail under a web's top edge ([x, z] in the web's frame, the rail at
+// -len): without it a pull on the top hook peaks in the corner where the web lands on the rail.
+// It meets the web's own edge in a pointed arch and stays in the lattice's plane, because a bulge
+// there draws supports. The tie has none: the joint's heads pass under it.
+module gusset_2d(len, zt, g) polygon([[-len, zt], [-len, zt - 1 - g / tan(overhang)], [-len + g, zt - 1], [-len + g, zt]]);
+// Rear tie on a thin solid web in the vertical plane from the top hook's rear to the rail's rear corner;
+// the tie thickens out of the web over a slope, so the web carries it without a ledge.
+function crest_z(h) = h / 2 + clearance + wall + shell_out;      // the housing's top
+module rear_tie(w, h) {
+    a = [hook_x(w) + 3, bay_y()[1] + mount_t - 1];
+    b = [rail[0] / 2 - 0.5, rail_y()[1] - 0.2];
+    len = norm(a - b);
+    zb = -h / 2 + hook_h - 1;
+    zt = h / 2 - tie[1];
+    // The joint's heads travel the rail right up to the tie, so beside the rail (as far as the +X cheek
+    // reaches, plus 2 mm) only the tie itself may stand: the web's free edge reaches the tie before that.
+    run = min(len - (fork_x()[1] + 2 - b[0]) * len / (a[0] - b[0]), (zt - zb) * tan(overhang));
+    zw = zt - run / tan(overhang);
+    // Fillet, seen from above, between the tie's front face and the rail's side, as deep as the tie:
+    // it passes just over the joint's heads and widens the tie past the end of its web.
+    u = (a - b) / len;
+    f = b + (tie[2] / 2 + tie[0] / 2 - 0.3) * [u[1], -u[0]];
+    translate([0, 0, zt]) linear_extrude(tie[1]) polygon([[b[0], f[1]], f + tie[3] * u, [b[0], f[1] - tie[5]]]);
+    translate([a[0], a[1], 0]) rotate([0, 0, atan2(a[1] - b[1], a[0] - b[0])]) {
+        plate_xz([-tie[2], 0]) {
+            polygon([[0, zw], [lattice[1], zw], [lattice[1], zt], [-len, zt], [-len, zt - 1], [-run, zt - 1]]);
+        }
+        // Crest: nothing may hang under the tie there, so it deepens upward instead, behind the housing
+        // and no higher than it.
+        plate_xz(span(-tie[2] / 2, tie[0] / 2)) polygon([[-len, h / 2 - 0.01], [-len, crest_z(h)], [-len + tie[3], h / 2 - 0.01]]);
+        hull() {
+            translate([-len, -tie[2], zt - (tie[0] - tie[2]) / 2 / tan(overhang)]) cube([len, tie[2], 0.01]);
+            translate([-len, -tie[2] / 2 - tie[0] / 2, zt]) cube([len, tie[0], tie[1]]);
         }
     }
 }
-
-// Carriage, installed frame at zero pitch: sleeve on the rail head (front lips either side of
-// the web), lug behind it on the pitch axis. The cross bolt through the side walls and the
-// head's slot squeezes the walls (the front is open at the web) and stops the travel.
-module carriage() {
-    s = sleeve_x();
-    sy = sleeve_y();
-    zc = pivot_z();
-    difference() {
-        union() {
-            box(span(0, s), sy, span(zc, carriage_h / 2));
-            translate([0, pivot[0], zc]) pitch_lug(pivot[0] - sy[1] + 1);
-        }
-        box(span(0, tongue[0] / 2 + slide_gap), [head_y()[0] - slide_gap, head_y()[1] + slide_gap], span(zc, carriage_h / 2 + 1));
-        box(span(0, rail_web / 2 + clearance), [sy[0] - 1, head_y()[0]], span(zc, carriage_h / 2 + 1));
-        translate([0, mean(head_y()), zc]) {
-            along_x(-s - 1, s + 1, m5[0] / 2);
-            nut_pocket(s, m5[1], m5[2]);
-        }
+module corner_brace(w, h) {
+    zb = -h / 2 + hook_h - 1;                  // just inside the bottom hook's top
+    lattice_web([hook_x(w), tablet_t / 2 + 1 + lattice[0]], [rail[0] / 2 - 1, tablet_t / 2 + 1 + lattice[0]],
+                w / 2 - hook_x(w), zb, h / 2 - rail_h + 1);
+    if (tie[0] > 0) {
+        rear_tie(w, h);
+        // Horn: the rail's rear wall rises with the crest, which lands on its end.
+        box(span(0, rail[0] / 2), [rail_y()[1] - rail[1], rail_y()[1]], [h / 2 - 0.01, crest_z(h)]);
+    }
+    if (tie[4] > 0) rail_haunch(w, h);
+}
+// Haunch behind the rear rail, from ahead of the right roof to the hook's rear beam: the rail's
+// stiffness no longer jumps where the roof starts. Its underside leans out at the printable overhang.
+module rail_haunch(w, h) {
+    y0 = tablet_t / 2 + back_t - 0.01;
+    y1 = bay_y()[1] + mount_t;
+    z0 = h / 2 - rail_h + 3;                   // off the rail's lower lip, which overhangs the lattice
+    hull() {
+        translate([right_roof_x(w) - tie[4], y0, z0]) cube([0.01, 0.01, h / 2 - z0]);
+        plate_yz([hook_x(w), hook_x(w) + 0.01]) polygon([[y0, z0], [y1, z0 + (y1 - y0) / tan(overhang)], [y1, h / 2], [y0, h / 2]]);
     }
 }
 
-// ---- Standard base: bridge and three identical feet, installed frame ----
-// A pad's lug turns about X (lower pivot) in a yoke; the yoke turns about Y (upper pivot)
-// between two bridge arms. All feet use the same printed parts, the left one turned 180
-// degrees. Angles change per car; the pads stay flat standard parts.
-// Feet: s = -1 left, +1 right, 0 rear. The rear foot is a right foot moved back by rear_reach
-// onto the tail's +X side, so its arms, bolts and tool access are the right foot's.
-function arm_reach() = (foot_spacing - bridge[0]) / 2;          // plate or tail edge to the foot pivots
-function foot_xf(s) = s == 0 ? tail_w / 2 + arm_reach() : s * foot_spacing / 2;
+// Fork cheek (pivot frame): a head round the bolt on an arm plate down to its foot on the base.
+// It prints foot down, so the front edge rises at the printable overhang and the head thickens
+// over a step of the same slope. xi is the inner face, dir the side the cheek lies on.
+function foot_rel() = [fork_foot[0] - pivot[0], fork_foot[1] - pivot[0], base_z() - pivot_z()];
+module cheek_2d() intersection() {
+    f = foot_rel();
+    hull() { head_2d(); translate([f[0], f[2]]) square([f[1] - f[0], 1]); }
+    polygon([[f[0], f[2]], [f[1] + 1, f[2]], [f[1] + 1, f[2] + 300], [f[0] - 300 * tan(overhang), f[2] + 300]]);
+}
+module cheek(xi, dir, t) {
+    module slab(tt) plate_yz(dir > 0 ? [xi, xi + tt] : [xi - tt, xi]) children();
+    intersection() {
+        slab(t + 1) cheek_2d();
+        union() {
+            slab(cheek_t[2]) cheek_2d();
+            hull() { slab(t) head_2d(); slab(cheek_t[2]) translate([0, (cheek_t[2] - t) / tan(overhang)]) head_2d(); }
+        }
+    }
+}
+module fork() at_pivot() difference() {
+    union() {
+        cheek(cheek_out(), -1, cheek_t[0]);
+        cheek(cheek_in(), 1, cheek_t[1]);
+        intersection() {
+            mirror([1, 0, 0]) face_teeth(-(teeth_mid() + teeth_play), -cheek_in() - 0.01, true);
+            plate_yz([teeth_mid() - 1, cheek_in() + 1]) cheek_2d();
+        }
+    }
+    bore_x(fork_x()[0] - 1, fork_x()[1] + 1, m5[0] / 2);
+    nut_pocket(fork_x()[1], m5[1], m5[2]);
+}
+
+// ---- Standard base: box-girder bridge and three identical ball feet, installed frame ----
+// Each pad carries a ball; a split socket on the bridge grips it and one bolt pinches the socket
+// shut, so a pad tilts in every direction and locks with one bolt. Feet: s = -1 left, +1 right,
+// 0 rear. The bridge is hollow box girders: the fork's cheeks are the side walls of a hub, a
+// cross beam runs to the front sockets and a tapered tail to the rear socket and the weight
+// shelf. Its underside is flat, so it prints without support.
+function rb() = ball[0] / 2;
+function base_z() = ball[1] - rb() * sin(socket[2]);            // bridge underside above the pad plane
+function hub_x() = [cheek_out() - cheek_t[2], cheek_in() + cheek_t[2]];
+function tail_y() = [fork_foot[1], foot_y + rear_reach + ballast[1] / 2 + shelf[1]];
+function tail_f(y) = (y - tail_y()[0]) / (tail_y()[1] - tail_y()[0]);
+function tail_w(y) = let(w0 = hub_x()[1] - hub_x()[0]) w0 + (tube[1] - w0) * tail_f(y);
+function tail_h(y) = girder_h[1] + (girder_h[2] - girder_h[1]) * tail_f(y);
+function shelf_y() = span(foot_y + rear_reach, ballast[1] / 2);
+function shelf_x() = let(x1 = mean(hub_x()) - tail_w(shelf_y()[0]) / 2) [x1 - ballast[0], x1];
+// The rear pad lies beside the tail with room for its tilted edge.
+function foot_xf(s) = s == 0 ? mean(hub_x()) + tail_w(foot_y + rear_reach - pad[1] / 2) / 2 + 5 + pad[0] / 2 : s * foot_spacing / 2;
 function foot_yf(s) = s == 0 ? foot_y + rear_reach : foot_y;
-// Weight tray, outer box: left of the tail's +X face, centred on the rear foot in Y, on the plate's underside.
-function tray_x() = [tail_w / 2 - ballast[0] - 2 * ballast_wall, tail_w / 2];
-function tray_y() = span(foot_y + rear_reach, ballast[1] / 2 + ballast_wall);
-function tray_z() = [bridge_top - bridge[2], bridge_top - bridge[2] + ballast_wall + ballast[2]];
-// Lid: slides in from the front along the tray's rim, under lips on the two sides and the rear,
-// and clicks behind a bump on the front rim. `c` is the gap to the lips; k runs up the lid's
-// thickness (0 rim, 1 top), so the lips keep a foot on the rim and lean in over the lid's edges.
-module lid_solid(c, y0, k0 = 0, k1 = 1) hull() for (k = [k0, k1])
-    let(e = lid_fit[0] + k * (ballast_wall - lid_fit[0]) + c, z = tray_z()[1] + k * ballast_wall)
-        box([tray_x()[0] + e, tray_x()[1] - e], [y0, tray_y()[1] - e], [z, z + 0.01]);
-function boss_r() = foot_lug / 2;                               // material round each foot bolt
-function cheek_x() = [boss_r() + foot_gap, boss_r() + foot_gap + foot_cheek];
+function socket_r() = rb() + socket[0] + socket[1];
 
-module along_y(y0, y1, r) translate([0, y0, 0]) rotate([-90, 0, 0]) cylinder(r = r, h = y1 - y0);
-
-// Pad frame: pivots above the origin on the pad plane, inner side toward -X.
+// Pad frame: tape face on Z=0, ball centre above the origin. Below `overhang` degrees of latitude
+// the ball runs into a cone, so it prints pad down without support.
 module tape_foot() {
-    difference() {
-        union() {
-            translate([pad_offset, 0, 0]) linear_extrude(pad[2])
-                offset(r = pad_r) square([pad[0] - 2 * pad_r, pad[1] - 2 * pad_r], center = true);
-            hull() {
-                box(span(0, boss_r()), span(0, boss_r()), [pad[2] - 0.01, pad[2] + 1]);
-                translate([0, 0, pivot_a_z]) along_x(-boss_r(), boss_r(), boss_r());
-            }
-        }
-        translate([0, 0, pivot_a_z]) along_x(-boss_r() - 1, boss_r() + 1, m5[0] / 2);
+    c = rb() * sin(overhang);
+    rc = rb() * cos(overhang);
+    hc = (rc - ball[2] / 2) / tan(overhang);
+    linear_extrude(pad[2]) offset(r = pad_r) square([pad[0] - 2 * pad_r, pad[1] - 2 * pad_r], center = true);
+    for (sx = [-1, 0, 1], sy = [-1, 0, 1]) if (sx != 0 || sy != 0) hull() {
+        cylinder(d = pad_rib[0], h = pad[2] + pad_rib[1], $fn = 8);
+        translate([sx * (pad[0] / 2 - pad_r / 2), sy * (pad[1] / 2 - pad_r / 2), 0]) cylinder(d = pad_rib[0], h = pad[2], $fn = 8);
+    }
+    cylinder(d = ball[2], h = ball[1] - c - hc + 0.01, $fn = 48);
+    translate([0, 0, ball[1]]) {
+        intersection() { sphere(r = rb(), $fn = 48); translate([0, 0, rb() - c]) cube(2 * rb(), center = true); }
+        translate([0, 0, -c - hc]) cylinder(r1 = ball[2] / 2, r2 = rc, h = hc + 0.01, $fn = 48);
     }
 }
 
-// Pad frame: two cheeks round the pad lug (nut captive in the inner cheek) under a cross
-// block that is the lug of the upper pivot.
-module foot_yoke() {
-    c = cheek_x();
-    difference() {
-        union() {
-            for (x = [c, [-c[1], -c[0]]]) hull() {
-                translate([0, 0, pivot_a_z]) along_x(x[0], x[1], boss_r());
-                box(x, span(0, boss_r()), [pivot_b_z - boss_r(), pivot_b_z - boss_r() + 1]);
-            }
-            box(span(0, c[1]), span(0, boss_r()), span(pivot_b_z, boss_r()));
-        }
-        translate([0, 0, pivot_a_z]) {
-            along_x(-c[1] - 1, c[1] + 1, m5[0] / 2);
-            rotate([0, 0, 180]) nut_pocket(c[1], m5[1], m5[2]);
-        }
-        translate([0, 0, pivot_b_z]) along_y(-boss_r() - 1, boss_r() + 1, m5[0] / 2);
+// Split socket, ball centre at the origin, clamp bar on the +X side: bolt along Y, head at the front.
+function pinch_z() = -rb() * sin(socket[2]) + pinch[5] + (pinch[4] - pinch[5]) / 2;  // bolt axis above the ball centre
+module socket_body() {
+    zb = -rb() * sin(socket[2]);
+    translate([0, 0, zb]) cylinder(r = socket_r(), h = rb() * sin(socket[3]) - zb, $fn = 48);
+    hull() {
+        box([pinch[2] - pinch[1] / 2, pinch[2] + pinch[1] / 2 - pinch[5] * tan(overhang)],
+            span(0, pinch[0] / 2 - pinch[5] * tan(overhang)), [zb, zb + 0.01]);
+        box(span(pinch[2], pinch[1] / 2), span(0, pinch[0] / 2), [zb + pinch[5], zb + pinch[4]]);
     }
 }
+module socket_cut() {
+    zb = -rb() * sin(socket[2]);
+    sphere(r = rb() + socket[0], $fn = 48);
+    box([0, pinch[2] + pinch[1]], span(0, pinch[3] / 2), [zb - 1, zb + pinch[4] + 1]);
+    translate([pinch[2], 0, pinch_z()]) {
+        bore_y(-pinch[0] / 2 - 1, pinch[0] / 2 + 1, m5[0] / 2);
+        rotate([0, 0, 90]) nut_pocket(pinch[0] / 2, m5[1], m5[2]);
+    }
+}
+module at_socket(s) translate([foot_xf(s), foot_yf(s), ball[1]]) mirror([s < 0 ? 1 : 0, 0, 0]) children();
 
-// Plate under the post with a tail back to the weight tray. Two arms
-// per foot carry the upper foot pivot; they leave the plate or tray low so tilted pads pass
-// beneath them. Everything stands on the plate's underside, so it prints without support there.
+// Hollow box girder between two stations [x centre, y, width, height]; ends closed.
+module station(p, d) translate([p[0] - p[2] / 2 + d, p[1], base_z() + d]) cube([p[2] - 2 * d, 0.01, p[3] - 2 * d]);
+module girder_y(a, b, void) hull() {
+    d = void ? tube[0] : 0;
+    station([a[0], a[1] + d, a[2], a[3]], d);
+    station([b[0], b[1] - d, b[2], b[3]], d);
+}
+function tail_station(y) = [mean(hub_x()), y, tail_w(y), tail_h(y)];
+module cross_beam(void) for (s = [-1, 1]) hull() {
+    d = void ? tube[0] : 0;
+    x1 = s * (foot_spacing / 2 - socket_r() + 1);
+    translate([s * d, foot_y - tube[1] / 2 + d, base_z() + d]) cube([0.01, tube[1] - 2 * d, girder_h[3] - 2 * d]);
+    translate([x1 - s * d, foot_y - tube[1] / 2 + d, base_z() + d]) cube([0.01, tube[1] - 2 * d, girder_h[4] - 2 * d]);
+}
+// Fillets, seen from above, in the four corners where the cross beam's walls meet the hub's: the
+// stress of a twisting load on the screen peaked in those corners.
+module beam_fillets() for (s = [-1, 1], f = [-1, 1]) {
+    x = hub_x()[s < 0 ? 0 : 1];
+    y = foot_y + f * tube[1] / 2;
+    g = girder_h[5];
+    zt = girder_h[3] + (girder_h[4] - girder_h[3]) * (abs(x) + g) / (foot_spacing / 2 - socket_r() + 1);   // beam height at the fillet's tip
+    translate([0, 0, base_z()]) linear_extrude(zt) polygon([[x - s, y - f], [x + s * g, y - f], [x - s, y + f * g]]);
+}
+module girders(void) {
+    hx = hub_x();
+    girder_y([mean(hx), fork_foot[0], hx[1] - hx[0], girder_h[0]], [mean(hx), fork_foot[1], hx[1] - hx[0], girder_h[0]], void);
+    girder_y(tail_station(tail_y()[0]), tail_station(tail_y()[1]), void);
+    cross_beam(void);
+    // Short arm to the rear socket.
+    let(y = foot_yf(0), d = void ? tube[0] : 0)
+        box([mean(hx) + d, foot_xf(0) - socket_r() + 1 - d], span(y, tube[1] / 2 - d), [base_z() + d, base_z() + girder_h[2] - d]);
+}
+
+// Open shelf for stick-on weights beside the tail: a plate on the bridge's underside plane with a
+// tapered rib along its front and rear edges and a low rim outside.
+module shelf_plate() {
+    sx = shelf_x();
+    sy = shelf_y();
+    z0 = base_z();
+    box([sx[0] - shelf[1], mean(hub_x())], [sy[0] - shelf[1], sy[1] + shelf[1]], [z0, z0 + shelf[0]]);
+    // The ribs carry the weights: tallest at the tail, which they cross to its far wall.
+    for (y = [[sy[0] - shelf[1], sy[0]], [sy[1], sy[1] + shelf[1]]]) plate_xz(y) let(x1 = mean(hub_x()) + tail_w(y[0]) / 2)
+        polygon([[sx[0] - shelf[1], z0], [x1, z0], [x1, z0 + shelf[3]], [sx[1], z0 + shelf[3]], [sx[0] - shelf[1], z0 + shelf[2]]]);
+    box([sx[0] - shelf[1], sx[0]], [sy[0] - shelf[1], sy[1] + shelf[1]], [z0, z0 + shelf[2]]);
+}
+
 module bridge() {
-    xb = bridge[0] / 2;
-    y0 = flange_y()[0];
-    c = cheek_x();
-    z0 = bridge_top - bridge[2];
-    tx = tray_x();
-    ty = tray_y();
-    tz = tray_z();
+    hx = hub_x();
     difference() {
         union() {
-            box(span(0, xb), [y0, y0 + bridge[1]], [z0, bridge_top]);
-            box(span(0, tail_w / 2), [y0 + bridge[1] - 1, ty[0] + 1], tz);
-            box(tx, ty, tz);
-            difference() {                         // lips over the lid's side and rear edges
-                box(tx, ty, [tz[1] - 0.01, tz[1] + ballast_wall]);
-                lid_solid(0, ty[0] - 1, -0.2, 1.2);
+            difference() { girders(false); girders(true); }
+            // Centre web under the wide roofs of the hub and the tail's first part.
+            intersection() {
+                girders(false);
+                box(span(mean(hx), tube[0] / 2), [fork_foot[0], mean(tail_y())], [0, 100]);
             }
-            // Detent: the lid rides up the ramp and drops behind its rear face.
-            translate([mean(tx), ty[0], tz[1]]) rotate([90, 0, 90]) linear_extrude(12, center = true)
-                polygon([[0, -0.5], [1.1, -0.5], [1.1, lid_fit[2]], [0, 0]]);
-            for (s = [-1, 1, 0], d = [[c[0], c[1]], [-c[1], -c[0]]])
-                let(e = foot_xf(s) - (s < 0 ? -1 : 1) * arm_reach(), ys = [foot_yf(s) + d[0], foot_yf(s) + d[1]]) hull() {
-                    box(s < 0 ? [e, e + 2] : [e - 2, e], ys, [z0, bridge_top - 4]);
-                    translate([foot_xf(s), 0, pivot_b_z]) along_y(ys[0], ys[1], boss_r());
-                }
+            shelf_plate();
+            if (girder_h[5] > 0) beam_fillets();
+            for (s = [-1, 1, 0]) at_socket(s) socket_body();
         }
-        for (s = [-1, 1, 0]) translate([foot_xf(s), foot_yf(s), pivot_b_z]) {
-            along_y(-c[1] - 1, c[1] + 1, m5[0] / 2);
-            rotate([0, 0, 90]) nut_pocket(c[1], m5[1], m5[2]);
-        }
-        box([tx[0] + ballast_wall, tx[1] - ballast_wall], [ty[0] + ballast_wall, ty[1] - ballast_wall],
-            [tz[0] + ballast_wall, tz[1] + 1]);
+        for (s = [-1, 1, 0]) at_socket(s) socket_cut();
     }
+    fork();
 }
 
-// Flat sliding cover over the tray: bevelled side and rear edges, square front edge behind the bump.
-module ballast_lid() lid_solid(lid_fit[1], tray_y()[0] + 1.3);
-
-module foot_yoke_at(s, fr)
-    translate([foot_xf(s), foot_yf(s), pivot_b_z]) rotate([0, fr, 0]) translate([0, 0, -pivot_b_z])
-        rotate([0, 0, s < 0 ? 180 : 0]) foot_yoke();
 module tape_foot_at(s, fp, fr)
-    translate([foot_xf(s), foot_yf(s), pivot_b_z]) rotate([0, fr, 0]) translate([0, 0, pivot_a_z - pivot_b_z])
-        rotate([fp, 0, 0]) translate([0, 0, -pivot_a_z]) rotate([0, 0, s < 0 ? 180 : 0]) tape_foot();
-module foot(s, fp, fr) { foot_yoke_at(s, fr); tape_foot_at(s, fp, fr); }
+    translate([foot_xf(s), foot_yf(s), ball[1]]) rotate([0, fr, 0]) rotate([fp, 0, 0]) translate([0, 0, -ball[1]]) tape_foot();
 module base(fp = foot_pitch, fr = foot_roll) {
     bridge();
-    ballast_lid();
-    for (i = [0, 1, 2]) foot([-1, 1, 0][i], fp[i], fr[i]);
+    for (i = [0, 1, 2]) tape_foot_at([-1, 1, 0][i], fp[i], fr[i]);
 }
 
 // ---- Housing: OEM-style surround on the front and sides; the back stays open ----
 // One rounded shell, open at the back and bottom, cut by the tablet window (no front overlap
-// beyond the lip and hooks, nothing over the top edge between the corner roofs) and by the lift
-// slot behind the left roof. Left of the right hooks it is part of the cradle; the right end
-// cap is a separate part that comes off for connector access.
-function shell_x() = bay_x()[1] + wall + shell_gap + shell_t;   // half width, set by the cover and mirrored
-function shell_y() = [bay_y()[0] - wall - shell_gap - shell_t, tablet_t / 2 + end_depth];
-function shell_z() = [-tablet_h / 2 - floor_t, tablet_h / 2 + clearance + wall + shell_gap + shell_t];
+// beyond the lip and hooks) and by the opening over the keys. Its left end and chin are part of
+// the cradle. The right end cap comes off for connector access. The top between the corner
+// roofs is the top cover: the yawed tablet passes under its front edge and cannot lift.
+function shell_x() = bay_x()[1] + wall + shell_out;             // half width, set by the cover and mirrored
+function shell_y() = [bay_y()[0] - wall - shell_out, tablet_t / 2 + end_depth];
+function shell_z() = [-tablet_h / 2 - floor_t, tablet_h / 2 + clearance + wall + shell_out];
 function cap_snap_at(s) = [tablet_w / 2 + cap_snap[0], 0, s * cap_snap[1]];
 
 // Box with corners of radius R seen from the front and its front and back edges rounded by r.
@@ -549,10 +727,23 @@ module housing_shell() {
         // Inside, run out past the back and below the bottom so both stay open.
         rounded_box([-x + t, x - t], [y[0] + t, y[1] + 10], [z[0] - shell_r[0] - 1, z[1] - t], shell_r[0] - t, shell_r[1] - t);
         box([-w / 2 + lip_overlap, hook_x(w)], [y[0] - 1, y[1] + 1], [-h / 2, h / 2 + clearance]);
-        box([-w / 2 + roof_len, right_roof_x(w)], [y[0] - 1, y[1] + 1], [-h / 2, z[1] + 1]);
-        box([stop_x(w), -w / 2 + roof_len], [tablet_t / 2 + clearance, y[1] + 1], [h / 2, z[1] + 1]);
+        translate([control_x[0] - key_hole[0], -key_hole[1] / 2, h / 2 + 1]) linear_extrude(100)
+            offset(r = key_hole[2]) offset(delta = -key_hole[2]) square([control_x[1] - control_x[0] + 2 * key_hole[0], key_hole[1]]);
+        // Relief in the top front edge for the front camera's view cone, 2 degrees wider.
+        translate([front_camera[0], -tablet_t / 2, front_camera[1]]) rotate([90, 0, 0])
+            cylinder(h = 30, r1 = 0, r2 = 30 * tan(camera_half_angle + 2));
     }
 }
+
+// The top cover's share of the shell: over the tablet between the corner roofs, and behind the
+// left roof, where the yawed left end swings in. Shrunk by d at the cradle, by dr at the end cap.
+module top_region(d, dr) {
+    w = tablet_w;
+    h = tablet_h;
+    box([-w / 2 + roof_len + d, right_roof_x(w) - dr], span(mean(shell_y()), 50), [h / 2, h]);
+    box([stop_x(w) + d, -w / 2 + roof_len + d + 1], [roof_y(shell_z()[1] - shell_t, h) + d, 100], [h / 2, h]);
+}
+function cover_tab_y() = [12, 27];                              // left tab along the left wall
 
 // The end cap's share of the shell, grown by d.
 module cap_region(d) {
@@ -568,35 +759,80 @@ module housing_fixed() {
     yi = shell_y()[0] + shell_t;
     zi = shell_z()[1] - shell_t;
     zr = h / 2 + clearance + wall;
-    difference() { housing_shell(); cap_region(-shell_gap / 2); }
-    box([stop_x(w) - wall, -w / 2 + lip_overlap], [yi - 0.1, front_y() - wall + 0.1], [-h / 2 - floor_t, zr]);
-    box([stop_x(w) - wall, hook_x(w) - shell_gap / 2], [yi - 0.1, front_y() - wall + 0.1], [-h / 2 - floor_t, -h / 2]);
-    box([stop_x(w) - wall, -w / 2 + roof_len], [yi - 0.1, tablet_t / 2 + clearance], [zr - 0.1, zi + 0.1]);
-    box([stop_x(w) - wall, stop_x(w)], [yi - 0.1, shell_y()[1]], [zr - 0.1, zi + 0.1]);
+    difference() { housing_shell(); cap_region(-shell_gap / 2); top_region(0, 0); }
+    box([end_x(w), -w / 2 + lip_overlap], [yi - 0.1, front_y() - wall + 0.1], [-h / 2 - floor_t, zr]);
+    box([end_x(w), hook_x(w) - shell_gap / 2], [yi - 0.1, front_y() - wall + 0.1], [-h / 2 - floor_t, -h / 2]);
+    box([end_x(w), -w / 2 + roof_len], [yi - 0.1, front_y() - wall + 0.1], [zr - 0.1, zi + 0.1]);
+    difference() {
+        box([end_x(w), stop_x(w)], [yi - 0.1, shell_y()[1]], [zr - 0.1, zi + 0.1]);
+        // Pocket for the top cover's tab, under the top skin.
+        box([stop_x(w) - cover_tab[0] - 0.3, stop_x(w) + 1], [cover_tab_y()[0] - 0.3, cover_tab_y()[1] + 0.3], [zr, zi + 1]);
+    }
+    // Under the top skin between the shell's side and the left wall: a fill that leans out from
+    // the left wall at the printable overhang, so the skin prints without support.
+    intersection() {
+        hull() housing_shell();
+        let(xa = -shell_x() + shell_t / 2, xb = end_x(w))
+            plate_xz([yi - 0.1, shell_y()[1]]) polygon([[xa, zi], [xb, zi - (xb - xa) / tan(overhang)], [xb, zi + 0.1], [xa, zi + 0.1]]);
+    }
 }
 
-// Right end cap: hides the hooks, bay, cover, plugs and cable turn. Two bosses seat on the hook
-// fronts; a tongue from each passes through its hook and hooks behind it. Press both barbs
-// toward the middle from behind to take the cap off.
+// Right end cap: hides the hooks, bay, cover, plugs and cable turn. Two pads seat on the right
+// lip; a tongue beside each passes through the hook's rear beam and hooks behind it. Press both
+// barbs toward the middle from behind to take the cap off.
 module end_cap() {
     yi = shell_y()[0] + shell_t;
     yh = front_y() - wall;
     intersection() { housing_shell(); cap_region(shell_gap / 2); }
-    for (s = [-1, 1]) translate(cap_snap_at(s)) {
-        box(span(0, 4.5), [yi - 0.5, yh], span(0, 4.5));
-        snap_tongue(yi - 0.5, bay_y()[1] + mount_t, s);
+    for (s = [-1, 1]) {
+        box([hook_x(tablet_w) + 1, tablet_w / 2 - 1], [yi - 0.5, yh], span(s * cap_snap[1], 4.5));
+        translate(cap_snap_at(s)) {
+            box(span(0, 4.5), [yi - 0.5, yi + 2.5], span(0, 4.5));
+            snap_tongue(yi - 0.5, bay_y()[1] + mount_t, s);
+        }
+    }
+}
+
+// Top cover: closes the top between the corner roofs, so the tilted tablet cannot lift and
+// leaves toward the occupant's right. It is a separate part, printed top face down: a skin over
+// the open cradle would stand on supports from the floor. It goes on with the end cap off: laid
+// 2.5 mm right of its seat and pushed left, so its left tab enters the pocket in the left wall.
+// The end cap's top skin then covers its right tabs, which straddle the right roof, and stops it
+// sliding back. One rib rests on the top-right rear rail, one stiffens the rear edge.
+module top_cover() {
+    w = tablet_w;
+    h = tablet_h;
+    g = shell_gap;
+    c = cover_tab[1];
+    yi = shell_y()[0] + shell_t;
+    zi = shell_z()[1] - shell_t;
+    zr = h / 2 + clearance + wall;                 // top of the left wall and of the top hook
+    xr = right_roof_x(w) - g / 2;
+    yb = tablet_t / 2 + back_t;
+    // Front edge of the right roof's top, which the end cap covers.
+    yf = tablet_t / 2 + clearance - (zi - shell_gap - h / 2 - clearance + roof_dip()) * tan(overhang);
+    intersection() { housing_shell(); top_region(g, g / 2); }
+    box([stop_x(w) + g, xr], [shell_y()[1] - 0.8 - shell_t, shell_y()[1] - 0.8], [h / 2 + clearance, zi + 0.1]);
+    box([rail[0] / 2 + 4, xr - 3.5], [tablet_t / 2 + 0.8, yb - 0.8], [h / 2 + 0.1, zi + 0.1]);
+    box([stop_x(w) - cover_tab[0], stop_x(w) + g + 3], cover_tab_y(), [zr + c, zi - c]);
+    box([stop_x(w) + g, stop_x(w) + g + 3], cover_tab_y(), [zr + c, zi + 0.1]);
+    // The front tab starts behind the end cap's inner edge round.
+    for (y = [[yi + shell_r[1] - shell_t + 0.3, yf - 0.3], [yb + 0.3, yb + 13]]) {
+        box([xr - 3, xr + 3.5], y, [zr, zi - c]);
+        box([xr - 3, xr], y, [zr, zi + 0.1]);
     }
 }
 
 module cradle_core(w = tablet_w, h = tablet_h, full = true) {
-    left_end(w, h);
+    // Roofs end under the housing's top skin (left) and under the end cap (right).
+    left_end(w, h, full ? shell_z()[1] - shell_t : h / 2 + clearance + wall);
     right_hooks(w, h, full);
-    right_roof(w, h);
-    back_frame(w, h);
-    bottom_rail(w, h);
+    right_roof(w, h, full ? shell_z()[1] - shell_t - shell_gap : h / 2 + clearance + wall);
+    back_frame(w, h, full);
+    bottom_rail(w, h, full);
     if (full) {
         connector_mount(h);
-        height_rail(h);
+        corner_brace(w, h);
         cable_clip();
     }
 }
@@ -620,17 +856,57 @@ module fit_sample() {
     }
 }
 
+// One bonded solid for stress analysis (fea.py): cradle, shoe, base and feet in the installed pose
+// with every joint gap filled, as if all four bolts were tight. Not a printed part.
+module fea_body() {
+    installed(height_mm, pitch_deg) cradle_rigid();
+    base();
+    pitched(pitch_deg) at_pivot() {
+        shoe();
+        plate_yz([fork_x()[0], fork_x()[1]]) intersection() { head_2d(); circle(r = teeth_r[1]); }
+    }
+    for (s = [-1, 1, 0]) at_socket(s) difference() {
+        hull() socket_body();
+        translate([pinch[2], 0, pinch_z()]) along_y(-pinch[0], pinch[0], m5[0] / 2);
+    }
+}
+
+// What fea_dock.py needs to load fea_body(): where the tablet can press on the cradle (cradle frame;
+// each patch is [name, box, direction of the cradle's push on the tablet, free gap]), the pose,
+// the pads to fix and the shelf for the weights.
+function fea_data() = let(w = tablet_w, h = tablet_h, t = tablet_t / 2, c = clearance, e = 0.3, fy = front_y(), hx = hook_x(w),
+    zs = [-65, -25, 15, 55], zc = [[-h / 2 + 4, -h / 2 + 20], [h / 2 - 20, h / 2 - 4]]) [
+    ["tablet", [w, tablet_t, h, tablet_mass]],
+    ["pose", [lift0() + height_mm, nominal_pitch + pitch_deg, pivot[0], pivot_z()]],
+    ["pads", [for (s = [-1, 1, 0]) [foot_xf(s), foot_yf(s), pad[0] / 2, pad[1] / 2]]],
+    ["base", [fork_foot[0], base_z() + girder_h[0], cheek_r]],
+    // Rear support (fea_dock.py --prop): two 40 mm blocks behind the floor plate's rear edge, bonded to the dashboard.
+    ["prop", [for (s = [-1, 1]) [[s * 80 - 20, t + floor_web[2] - 1, -h / 2 - floor_web[0] - e], [s * 80 + 20, t + floor_web[1] + e, -h / 2 + e]]]],
+    ["shelf", [[shelf_x()[0], shelf_y()[0], base_z() + shelf[0] - e], [shelf_x()[1], shelf_y()[1], base_z() + shelf[0] + e]]],
+    ["bay", [[bay_x()[0], bay_y()[1] - e, bay_z()[0]], [bay_x()[1], bay_y()[1] + mount_t + e, bay_z()[1]]]],
+    ["patches", concat(
+        [for (x = [-80, -30, 30, 110]) [str("floor", x), [[x - 10, -t, -h / 2 - e], [x + 10, t, -h / 2 + e]], [0, 0, 1], 0]],
+        [for (z = zs) [str("spine", z), [[0.3, t - e, z - 8], [rail[0] / 2, t + e, z + 8]], [0, -1, 0], 0]],
+        [for (x = [35, 75, 110]) [str("rail", x), [[x - 8, t - e, h / 2 - rail_h], [x + 8, t + e, h / 2]], [0, -1, 0], 0]],
+        [for (i = [0, 1]) [str("hookrear", i), [[hx, t - e, zc[i][0]], [w / 2, t + e, zc[i][1]]], [0, -1, 0], 0]],
+        [for (z = zs) [str("lip", z), [[-w / 2, fy - e, z - 8], [-w / 2 + lip_overlap, fy + e, z + 8]], [0, 1, 0], c]],
+        [for (i = [0, 1]) [str("hookfront", i), [[hx, fy - e, zc[i][0]], [w / 2, fy + e, zc[i][1]]], [0, 1, 0], c]],
+        // The roofs slope: the tablet's top edge meets the first 2 mm of each.
+        [["roofleft", [[-w / 2, -t, h / 2 + c - e], [-w / 2 + roof_len, -t + 2, h / 2 + c + 2 / tan(overhang) + e]], [0, 0, -1], c],
+         ["roofright", [[right_roof_x(w), t - 2, h / 2 + c - e], [hx, t, h / 2 + c + 2 / tan(overhang) + e]], [0, 0, -1], c]],
+        [for (i = [0, 1]) [str("stop", i), [[w / 2 - e, -t, zc[i][0] + 6], [w / 2 + e, t, zc[i][1] - 6]], [-1, 0, 0], 0]],
+        [for (z = [-50, 0, 50]) [str("wall", z), [[stop_x(w) - e, -t, z - 8], [stop_x(w) + e, t, z + 8]], [1, 0, 0], release_travel + c]])]];
+
 module assembly() {
     installed(height_mm, pitch_deg) {
         color("orange") { cradle_core(); detent_bump(tablet_w, tablet_h); }
-        color("#2e2e30") { housing_fixed(); end_cap(); }
+        color("#2e2e30") { housing_fixed(); end_cap(); top_cover(); }
         color("peru") connector_insert(connector);
         color("sienna") connector_cover();
         color("red") connector_body(connector);
-        tablet_pose(slide_mm, release_yaw_deg, lift_mm) color("dimgray") tablet_reference();
+        tablet_pose(slide_mm, release_yaw_deg, pull_mm) color("dimgray") tablet_reference();
     }
-    color("slategray") post();
-    pitched(pitch_deg) color("lightslategray") carriage();
+    pitched(pitch_deg) at_pivot() color("gold") shoe();
     color("darkslategray") base();
 }
 
@@ -643,7 +919,7 @@ left_down = [0, -90, 0];      // -X face on the bed
 validate();
 if (part == "reference") tablet_reference();
 else if (part == "assembly") assembly();
-// Floor down: rear contacts, insert seat and lug teeth print as walls; the detent tongue
+// Floor down: rear contacts, insert seat and the rack print as walls; the detent tongue
 // overhangs its slot, which is open to the bed so its support comes out from below. The
 // roofs over the tablet need support.
 else if (part == "cradle") on_bed([0, 0, 0], tablet_h / 2 + floor_t) cradle();
@@ -656,16 +932,16 @@ else if (part == "cover") on_bed(right_down, bay_x()[1] + wall) connector_cover(
 // Outer side down: front, top and the cover-side wall print as walls; the rounded edges at the
 // bed and the boss tops need light support.
 else if (part == "end_cap") on_bed(right_down, shell_x()) end_cap();
-// The post alone is a trial piece for the pitch joint; the dock's post prints with the bridge.
-else if (part == "post") on_bed([0, 0, 0], -bridge_top) post();
-// Upright: slide faces and toothed lug face print as walls; the lug disc below its web needs support.
-else if (part == "carriage") on_bed([0, 0, 0], max(carriage_h / 2, lug_r) - pivot_z()) carriage();
-// Lug coupon with its toothed face up.
-else if (part == "pitch_joint") on_bed(left_down, lug_t / 2) pitch_lug(pivot[0] - sleeve_y()[1] + 1);
-// Rail coupon: the cradle's spine, web and rail head over the slot, for the carriage to slide on.
-else if (part == "slide_sample") on_bed([0, 0, 0], 90 - rail_z()[1])
-    intersection() { cradle_core(); box(span(0, tongue[0] / 2 + 1), [0, 50], [rail_z()[1] - 90, rail_z()[1]]); }
-else if (part == "bridge") on_bed([0, 0, 0], bridge[2] - bridge_top) { bridge(); post(); }
-else if (part == "ballast_lid") on_bed([0, 0, 0], -tray_z()[1]) ballast_lid();
-else if (part == "foot_yoke") on_bed(front_down, boss_r()) foot_yoke();
+// Top face down: the skin lies on the bed, the front edge and the ribs rise from it as walls.
+else if (part == "top_cover") on_bed([180, 0, 0], shell_z()[1]) top_cover();
+// The fork alone is a trial piece for the joint; the dock's fork prints with the bridge.
+else if (part == "fork") on_bed([0, 0, 0], -base_z()) { fork(); box(hub_x(), fork_foot, [base_z(), base_z() + 3]); }
+// On a flat side: the rack and the face teeth print as walls.
+else if (part == "shoe") on_bed(front_down, joint_w / 2) shoe();
+// Rail coupon: the cradle's rail over the whole slot, on a piece of the floor, for the fork and shoe.
+else if (part == "slide_sample") on_bed([0, 0, 0], tablet_h / 2 + floor_t)
+    intersection() { cradle_core(); box(span(0, rail[0] / 2 + 3), [tablet_t / 2 - 1, 60], [-100, rail_z()[1] + 3]); }
+// Underside down: girders, sockets, shelf and fork all rise from the bed without support.
+else if (part == "bridge") on_bed([0, 0, 0], -base_z()) bridge();
 else if (part == "tape_foot") tape_foot();
+else if (part == "fea") { echo(str("FEA ", fea_data())); fea_body(); }

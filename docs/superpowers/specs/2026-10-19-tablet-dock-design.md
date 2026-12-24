@@ -49,7 +49,7 @@ Use metal bolts and captive nuts for structural adjustment clamps. Route wiring 
 
 ### Cradle and automatic retention
 
-The cradle supports the tablet on shaped contact surfaces and guides its lateral travel. A left-side retaining lip prevents the left edge from moving outward while docked. A light automatic detent resists unintended leftward sliding while allowing deliberate removal. While docked, the cradle, not gravity or the USB-C plug, must stop the tablet lifting under road shocks. Any upward capture must release through the slide and tilt, so the final removal step remains a free lift.
+The cradle supports the tablet on shaped contact surfaces and guides its lateral travel. A left-side retaining lip prevents the left edge from moving outward while docked. A light automatic detent resists unintended leftward sliding while allowing deliberate removal. While docked, the cradle, not gravity or the USB-C plug, must stop the tablet lifting under road shocks. Any upward capture must release through the slide and tilt, so the final removal step remains a free lift. (Superseded 2026-11-21: the top is closed and the final step is a pull toward the occupant's right; see "Revision 2026-11-21: closed top".)
 
 Removal sequence:
 
@@ -135,7 +135,7 @@ Consequences for the concept:
 - The first candidate's telescoping mast put the pitch axis about 143 mm above the tape faces at zero height, because the collapsed slide (50 mm travel plus overlap) sat under the fork. With the tablet's bottom below the tape, the fork would have stood about 26 mm above the tablet's top edge, in the occupant view. The height slide therefore moves behind the tablet: a short fixed post carries the pitch fork, the pitch carriage carries a sleeve, and a keyed rail on the cradle spine slides in that sleeve. The support is still one central member, keyed against twist, clamped by one metal bolt and supported on both sides of the pitch joint.
 - Height travel now runs along the cradle's own vertical, which tilts with pitch (at ±15° the 50 mm travel is 48.3 mm vertical and 12.9 mm fore/aft).
 - The base stands behind the cradle's swept envelope. Below the tape plane nothing may come closer than a dashboard-nose allowance to the pads' front edge.
-- The housing is a rounded surround on the front and sides with an open back. It cannot cover the front of the screen beyond the existing lip and hooks, or the top edge between the corner roofs, without blocking the slide, tilt and lift removal path. The tablet's top edge therefore stays exposed. The right end cap comes off for connector access.
+- The housing is a rounded surround on the front and sides with an open back. It cannot cover the front of the screen beyond the existing lip and hooks, or the top edge between the corner roofs, without blocking the slide, tilt and lift removal path. The tablet's top edge therefore stays exposed. The right end cap comes off for connector access. (Superseded 2026-11-21 for the top edge; see "Revision 2026-11-21: closed top".)
 
 These are design decisions to be checked with the same physical evidence listed above, not qualification.
 
@@ -157,3 +157,53 @@ The user asked for fewer hardware variants, then for no screws wherever the plas
 - All eight clamp bolts are the same M5 × 35. The rail head narrowed from 30 to 21 mm so the height clamp takes it.
 - Joints that are never adjusted have no screws: the post prints as part of the bridge; the connector cover and the end cap clip on with printed tongues that are relaxed once seated; the tray lid slides under lips.
 - Not done: screw-free feet (plain pins would work once all three pads are bonded, but a debonded pad would then let the base fold) and tool-free height and pitch locks. Both change how the dock behaves and need the user's decision.
+
+## Revision 2026-11-20: least filament, one bolt for height and pitch, ball feet
+
+The user asked for further simplification beyond the screws and for the least printed weight, with any printable shape allowed and stress analysis to size the parts. Asked for rulings, the user decided:
+
+- **Cost basis.** The print service charges by grams of filament used, sliced, including infill and supports. Weight is therefore judged from a slicer run with supports, not from solid volume.
+- **Loads.** "Normal use": a firm 20 N push or pull on any screen corner, 4 g bumps, 1 g braking, accelerating and cornering, a safety factor of 2 for ABS at about 70 °C. Crash loads stay out of scope.
+- **Look.** The front and sides of the housing stay as they are; anything goes behind.
+- **Feet.** A ball joint with one M5 bolt per foot, not a snap-in ball and not the two-axis yokes.
+- **Height and pitch.** One bolt locks both. The user asked which design I would choose from scratch and accepted this one: one bolt squeezes a single stack, both settings lock on teeth, and the pitch axis moves closer to the screen. Accepted costs: height in 2.5 mm steps, both settings loosen together, the fork spreads further to change a setting.
+- **Weights.** Stick-on wheel weights on an open shelf; no tray walls, no lid.
+- **Connectors.** Both stay swappable.
+- **Printer bed.** Still unknown; the cradle and the bridge stay in one piece each.
+
+Consequences for the concept:
+
+- The carriage, the keyed rail, the post flange, the two yokes per foot, the weight tray and its lid are gone. The dock has four bolts, four nuts and four washers, all M5 × 35.
+- A fork on the base straddles a hollow box rail on the cradle. The bolt is the pitch axis and passes through a slot in the rail. One printed shoe between the rail and a fork cheek carries a rack toward the rail and face teeth toward the cheek.
+- The base is hollow box girders with a flat underside. Each pad carries a ball; a split socket on the base grips it and one bolt pinches the socket shut.
+- Supports cost filament too, and on the first design they were a quarter of the cradle's weight. Parts are now shaped to print without them: no face overhangs by more than 40° from vertical, roofs lean instead of lying flat, and the top hook stands on a lip and a wall instead of hanging.
+- Stress analysis found one weakness the first design shared: nothing held the tablet's top-right corner against an outward pull except a thin rail, so a pull on the top of the tablet pried on the USB-C plug. A rear tie now makes the top-right corner a triangle seen from above.
+- 2026-11-21: the first analysis left a 20 N pull on a top corner at 128 to 132 % of the limit (a safety factor of about 1.5). The user chose to close it rather than accept it. Thicker brace webs, rail walls and fork arms, gussets where the brace's webs meet the rail and a haunch behind the rear rail brought it to 90 to 98 % for 14 g more filament (362 g for the dock); docs/validation.md has the figures.
+- The roofs over the tablet's top corners now slope instead of lying flat, still 0.5 mm above the tablet's edge, because the detent relies on the left roof holding the corner down. One visible consequence the user did not rule on: the slot in the housing's top behind the left roof starts 3 mm further forward. The outline seen from the front and the sides is unchanged.
+
+These are design decisions to be checked with the same physical evidence listed above, not qualification. The analysis is linear, assumes material values for hot ABS and treats bolted joints as bonded.
+
+## Revision 2026-11-21: closed top
+
+The user asked for the top of the housing to be closed, for a sleeker look, with the tablet leaving toward the driver of a right-hand-drive car (the occupant's right) instead of upward, and with holes for the power and volume keys.
+
+- The removal sequence is now: slide left until USB-C is out, press the left edge inward, pull the tablet out to the right along its own tilt. A lift after the tilt is blocked.
+- The closed top is a separate printed top cover, held without screws by the left wall and the end cap. Printed in one piece with the cradle it would cost 102 g, nearly all supports; the separate cover costs 21 g. The price is grams of filament, so the separate part was chosen.
+- One opening over both keys, not one hole per key: the keys' positions are not measured yet. Split it once they are.
+- The cover's front edge has a shallow relief over the front camera, whose assumed view cone it would otherwise clip.
+- The motion sample has no top cover and is too short to leave sideways at the same tilt; it still lifts out.
+
+## Revision 2026-11-21: low range and rear support
+
+The dock now covers two kinds of installation, with the feet on the dashboard top in both:
+
+- **Standing:** the screen stands above the dashboard top. This is the installation of the brief above (the W124, above its centre vents).
+- **Hanging:** the screen hangs down in front of the dashboard's face on purpose. The user's own car is of this kind: the tablet hangs in front of a single-DIN head unit under the dashboard top and covers it, its bottom edge level with the unit's bottom edge, like a double-DIN unit. The head unit is not reachable while the tablet is docked; that is accepted.
+
+The dock stays universal: nothing behind the screen is an anchor point and no car's dimensions are in the model.
+
+- The lowest position is 83 mm below the tape faces (the user asked for about 80; it was 29) and the height travel is 115 mm (it was 50), so the range ends 32 mm above the tape faces. The user asked for the furthest the design reaches both ways with small changes, on condition that the print weight does not rise by a significant amount. It rose by 7.7 g, 2 %.
+- The joint cannot go lower: the fork is as short as it prints without support, and the joint's heads shrank from 29 to 20 mm radius to pass under the brace's rear tie. The pitch teeth are therefore finer (1.0 to 1.7 mm apart) and carry more load; the fork and shoe samples decide whether the 5° index stays.
+- A rear support is required whenever the tablet's bottom edge is 20 mm or more below the tape faces: two firm blocks between the rear edge of the cradle's floor plate and the surface behind, stuck to both. The user offered to fit such a support themselves and allowed it to be mandatory if that saves filament. It does: without it the lowest position is over the stress limit, with it the lowest position is the least loaded.
+- The front feet stand 14 mm further back, so the weights grow from about 500 g to about 575 g, and the bridge is 299.7 mm long.
+
