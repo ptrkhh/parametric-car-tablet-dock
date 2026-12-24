@@ -11,6 +11,7 @@ import re
 import struct
 import subprocess
 import tempfile
+import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -44,6 +45,20 @@ def scad_value(value):
     return json.dumps(value)
 
 
+def workers():
+    # A CGAL render can take several hundred MB; stay inside available memory, not just cores.
+    try:
+        with open("/proc/meminfo") as meminfo:
+            avail_mb = next(int(line.split()[1]) for line in meminfo if line.startswith("MemAvailable")) // 1024
+    except (OSError, StopIteration):
+        avail_mb = 4000
+    return max(1, min(os.cpu_count() or 1, avail_mb // 400))
+
+
+# Renders running at once, also when tests/run.py runs several tests side by side.
+SLOTS = threading.BoundedSemaphore(workers())
+
+
 def openscad(path, defines):
     """Return (exit code, combined log, STL bytes or None)."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -51,7 +66,8 @@ def openscad(path, defines):
         cmd = ["openscad", "--hardwarnings", "--export-format", "binstl", "-o", str(out)]
         for key, value in defines.items():
             cmd += ["-D", f"{key}={scad_value(value)}"]
-        proc = subprocess.run(cmd + [str(path)], capture_output=True, text=True, timeout=900)
+        with SLOTS:
+            proc = subprocess.run(cmd + [str(path)], capture_output=True, text=True, timeout=900)
         stl = out.read_bytes() if out.exists() else None
     return proc.returncode, proc.stdout + proc.stderr, stl
 
@@ -114,16 +130,6 @@ def solid_count(stl):
         six = (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]))
         volume[find(a)] = volume.get(find(a), 0) + six
     return sum(1 for v in volume.values() if v > 0)
-
-
-def workers():
-    # A CGAL render can take several hundred MB; stay inside available memory, not just cores.
-    try:
-        with open("/proc/meminfo") as meminfo:
-            avail_mb = next(int(line.split()[1]) for line in meminfo if line.startswith("MemAvailable")) // 1024
-    except (OSError, StopIteration):
-        avail_mb = 4000
-    return max(1, min(os.cpu_count() or 1, avail_mb // 400))
 
 
 def checks(name, variants, path=CHECKS):

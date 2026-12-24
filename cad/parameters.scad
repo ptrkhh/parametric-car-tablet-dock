@@ -164,5 +164,17 @@ plug_len = 6.7;               // USB-C plug shell
 travel = 23;  swing = 8;      // slide to the left, then turn about the left panel's inner edge
 
 // ---- Front ----
-front_gap = 0.3;              // back of the acrylic to the glass
+face = [155.9, 14, 36, [1, 1.2]]; // half width, corner radius seen from the front, depth behind the glass, edge rounds in front and at the back
+acrylic_t = 2;  front_gap = 0.3;  slot_play = 0.3; // sheet; its back to the glass; room behind it for felt tape
+slot_in = [3.5, 1.7];         // depth of the slots at the side, at top and bottom
+slot_wall = 2;  slot_end = 0.3; // print outside the slots; air around the panel's edges in them
+rim_t = 2;  edge_t = 2;       // rim in front of the panel; printed edge above and below the tablet
+slit = 2;                     // tablet edge to printed edge
+tab_r = 3;                    // inside corners of the acrylic
+key_open = [[-100, -30], [2, 18]]; // opening over the keys, X and d; what is in front of it stays as a printed bar
+bezel_ledge = 20;             // the ledge behind the right panel starts this far from the tablet's edge
+seam = [84.2, 72.6, -118, 105]; // the top cover owns what is above the first Z, and above the second left and right of these X
+top_snap = [3.5, 8, 0.8, 22]; // top cover's snap tongue at each end: thickness (X), width (d), barb, length
+top_peg = [3.8, 8, 12];       // rigid tongue beside it, which takes every push but the lift: thickness, width, depth
+top_joint = [15, 1.2, 0.2];   // both start at this depth, behind the swinging cover; socket walls; play
 overlap = [5, 7.5, 18, 74.5]; // panel over the glass: left, right, at the right corner tabs, |Z| where the tabs start
