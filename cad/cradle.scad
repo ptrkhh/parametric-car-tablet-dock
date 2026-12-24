@@ -8,6 +8,7 @@ module dbox(x, d, z) box(x, [dy(d[0]), dy(d[1])], z);
 
 module validate_cradle() {
     assert(tab_r >= 3, "inside corners of the acrylic need a radius of 3");
+    assert(travel >= plug_len + 0.5, "the plug must be clear before the swing");
     assert(cover_edge[0] >= tablet_t && cover_d > cover_edge[0], "the cover must lie behind the tablet");
 }
 
@@ -20,14 +21,16 @@ module tablet() difference() {
     rounded(tablet_w / 2, tablet_h / 2, corner_r, [0, tablet_t]);
     dbox([tablet_w / 2 - plug_len - 0.5, tablet_w / 2 + 1], span(port_d, usb_marker[1] / 2), span(usb_z, usb_marker[0] / 2));
 }
-module cover() {
+module cover_part(i) {
     x = tablet_w / 2 + cover_edge[1];
-    rounded(tablet_w / 2, tablet_h / 2, corner_r, [tablet_t, cover_d]);
-    rounded(x, tablet_h / 2 + cover_edge[1], corner_r + cover_edge[1], [cover_edge[0], cover_d]);
-    dbox([-x, x], [cover_edge[0], hinge[0]], [-hinge[1], hinge[1]]);
-    dbox(pen[1], [cover_edge[0], pen[0]], pen[2]);
+    if (i == 0) rounded(tablet_w / 2, tablet_h / 2, corner_r, [tablet_t, cover_d]);
+    else if (i == 1) rounded(x, tablet_h / 2 + cover_edge[1], corner_r + cover_edge[1], [cover_edge[0], cover_d]);
+    else if (i == 2) dbox([-x, x], [cover_edge[0], hinge[0]], [-hinge[1], hinge[1]]);
+    else dbox(pen[1], [cover_edge[0], pen[0]], pen[2]);
 }
-module key_witness() for (k = keys) dbox(k, key_box[0], [tablet_h / 2 - 1, tablet_h / 2 + key_box[1]]);
+module cover() for (i = [0:3]) cover_part(i);
+module key(i) dbox(keys[i], key_box[0], [tablet_h / 2 - 1, tablet_h / 2 + key_box[1]]);
+module key_witness() for (i = [0, 1]) key(i);
 module docked() { tablet(); cover(); key_witness(); }
 
 // Removal: slide left, turn the right end toward the occupant about the left panel's inner edge,
@@ -75,7 +78,8 @@ module front() intersection() {
     union() {
         difference() {
             rim_ends();
-            slab([rim_d() - 1, 2]) outline(slot_wall + slot_in[0], slot_wall + slot_in[1], face[1] - slot_wall - slot_in[1]);
+            slab([rim_d() - 1, 0]) outline(slot_wall + slot_in[0], slot_wall + slot_in[1], face[1] - slot_wall - slot_in[1]);
+            slab([-0.5, 2]) outline(slot_wall + slot_in[0], slot_wall + slot_in[1], 6);      // the tablet's corner slides past here
             for (s = ["left", "right"]) slab([-front_gap - acrylic_t, 0]) panel_2d(s, slot_end);
         }
         // Behind the glass: thin walls round the outside, thicker where the panels rest.
@@ -85,12 +89,11 @@ module front() intersection() {
         }
         slab([0, 4]) difference() { outline(-1, -1, face[1]); outline(edge_t, edge_t, face[1] - edge_t); }
         intersection() {
-            slab([0, 1.4]) difference() { outline(-1, -1, face[1]); outline(slot_wall + slot_in[0], slot_wall + slot_in[1], face[1] - slot_wall - slot_in[1]); }
+            slab([0, 1.4]) difference() { outline(-1, -1, face[1]); outline(slot_wall + slot_in[0], slot_wall + slot_in[1], 6); }
             union() { dbox([-200, rim_x()[0]], [-1, 2], [-100, 100]); dbox([rim_x()[1], 200], [-1, 2], [-100, 100]); }
         }
         dbox([-200, -face[0] + slot_wall + slot_in[0]], [0, tablet_t - 0.3], [-100, 100]);            // left column: slot and slide stop
         dbox([tablet_w / 2 + bezel_ledge, 200], [0, 2.2], [-66, 66]);
-        dbox([-face[0], face[0]], [0, top_joint[0]], [-100, -half_h() + edge_t]);
     }
 }
 // The opening is 1 longer at both ends, for its corner rounds.
@@ -138,11 +141,80 @@ function top_snap_stress() = let(F = 55, t = top_snap[0], w = top_snap[1], h = t
 function top_snap_strain() = 1.5 * top_snap[0] * top_snap[2] / pow(top_snap[3], 2);
 
 module front_body() {
-    difference() { front(); above_seam(0); }
+    difference() { union() { front(); right_stop(); } above_seam(0); }
     intersection() { face_block(); both_ends() joint_sockets(); }
 }
 module top_cover(barbs = true) {
-    difference() { intersection() { front(); above_seam(0.1); } key_cut(); }
+    difference() { intersection() { union() { front(); right_stop(); } above_seam(0.1); } key_cut(); }
+    guides_top();
     dbox([key_open[0][0] - 10, -8], [key_open[1][1] + 1, key_open[1][1] + 2.6], [half_h() - 8, half_h() - 1]);   // stiffens the top behind the opening
     intersection() { union() { face_block(); dbox([-150, 150], [0, 50], [40, 80]); } both_ends() joint_tongues(barbs); }
 }
+
+// ---- Guides ----
+function low() = -tablet_h / 2;                    // tablet's lower edge
+function floor_z() = -half_h() + edge_t;           // top of the floor between the pads
+module wedge(d, pts) plate_xz([dy(d[0]), dy(d[1])]) polygon(pts);
+// Stops the tablet's metal edge, clear of the cover's edge behind it and of the speakers between; the plate
+// behind the acrylic ties it to the side wall. Its upper half belongs to the top cover.
+module right_stop() for (z = [[69, half_h() - 1], [1 - half_h(), -69]]) {
+    dbox([tablet_w / 2, tablet_w / 2 + 3], [0.5, tablet_t - 0.3], z);
+    dbox([tablet_w / 2, side_x() + 1], [0, 2.2], z);
+}
+module guides_top() {
+    z0 = tablet_h / 2 + pad_play;
+    z1 = half_h() - 1;
+    k = (half_h() - edge_t - z0) / tan(lead_in);
+    x = pads[2];
+    wedge([pad_d[0], pad_d[2]], [[x[0], z1], [x[0], z0], [x[1] - k, z0], [x[1], z0 + k * tan(lead_in)], [x[1], z1]]);
+    wedge([pad_d[0], pad_d[3]], [[pads[1][1] - k, z1], [pads[1][1] - k, z0 + k * tan(lead_in)], [pads[1][1], z0], [tablet_w / 2 + 1, z0], [tablet_w / 2 + 1, z1]]);
+}
+// Behind this depth the floor's upright gives way to the left end of the cover, which swings back there.
+function swing_d() = top_joint[0];
+module guides_body() {
+    b = -half_h();
+    k = (low() - floor_z()) / tan(lead_in);
+    r = tablet_w / 2;
+    x0 = swing_axis()[0];
+    s = [detent_x[0], detent_x[1] + detent_air[2]];             // slot for the tongue
+    d = [detent_air[0], detent_air[0] + detent[1]];
+    intersection() {
+        face_block();
+        union() {
+            difference() {
+                union() {
+                    dbox([-face[0], face[0]], [0, rear_d + rear_t], [b, floor_z()]);
+                    dbox([-face[0], x0], [0, swing_d() + rear_t], [b, floor_z()]);
+                }
+                dbox(s, [d[0] - detent_air[1], d[1] + detent_air[2]], [b - 1, 0]);
+            }
+            // Upright: rear contact along the lower edge, and the floor's stiffness.
+            translate([0, 0, b]) linear_extrude(low() + 7 - b) polygon([for (p = [[side_x() + 1, rear_d], [x0, rear_d], [x0 - 4, swing_d()],
+                [-side_x() - 1, swing_d()], [-side_x() - 1, swing_d() + rear_t], [x0 - 3, swing_d() + rear_t], [x0 + 1, rear_d + rear_t], [side_x() + 1, rear_d + rear_t]]) [p[0], dy(p[1])]]);
+            translate([0, 0, b]) linear_extrude(low() + 10.65 - b)       // higher at the right end
+                polygon([[r - 10.5, dy(rear_d + rear_t)], [r - 7.9, dy(rear_d)], [r, dy(rear_d)], [r, dy(rear_d + rear_t)]]);
+            wedge([pad_d[0], pad_d[1]], [[pads[0][0], b + 1], [pads[0][0], low()], [pads[0][1] - k, low()], [pads[0][1], floor_z()], [pads[0][1], b + 1]]);
+            wedge([pad_d[0], detent_air[0] - detent_air[1]], [[pads[2][0], b + 1], [pads[2][0], low()], [pads[0][0] + 1, low()], [pads[0][0] + 1, b + 1]]);
+            wedge([pad_d[0], pad_d[3]], [[pads[1][0], b + 1], [pads[1][0], floor_z()], [pads[1][0] + k, low()], [r + 1, low()], [r + 1, b + 1]]);
+            dbox([-face[0], detent_x[1]], d, [b, b + detent[2]]);        // detent tongue, rooted at the left end
+        }
+    }
+}
+
+// ---- Detent: a bump on the tongue's tip, which the tablet's rounded corner presses down ----
+function detent_apex() = -tablet_w / 2 + corner_r - sqrt(pow(corner_r - detent[4], 2) - pow(corner_r - detent[3], 2));
+module detent_bump() {
+    top = -half_h() + detent[2];
+    h = low() + detent[3] - top;
+    x = detent_apex();
+    wedge([detent_air[0], detent_air[0] + detent[1]], [[x - h - 0.2, top - 0.2], [x, top + h], [min(x + h + 0.2, detent_x[1]), top + max(-0.2, h - detent_x[1] + x)], [detent_x[1], top - 0.2]]);
+}
+// Pull along X that takes the corner over the bump, for a plastic of stiffness E: the largest value while the
+// tongue gives way by s. Above half the tablet's weight the bump first lifts the tablet to the upper pad.
+function detent_force(E) = max([for (i = [0:200])
+    let(h = detent[3], s = h * i / 200, V = detent_fea[0] * E / 1500 * s, y = h - s - (V > 3.4 ? pad_play + 0.08 : 0))
+    if (y >= 0) let(mu = 0.3, a = min(45, acos(1 - y / corner_r)), G = (tan(a) + mu) / (1 - mu * tan(a)), e = detent[2] / 2 + 0.5 + h / 2)
+        V * G / (1 - 1.5 * e / detent[0] * G)]);
+function detent_strain() = detent_fea[1] * detent[3];
+
+module body_print() { front_body(); guides_body(); }

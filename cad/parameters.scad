@@ -158,6 +158,7 @@ pen = [22, [-85, 72], [50, 75]];                  // allowed depth, X, Z
 keys = [[-96, -76], [-63, -36]];                  // power, volume (X)
 key_box = [[1.6, 4.7], 0.8];  // keys' depth range, height above the edge
 port_d = 4.1;                 // port centre
+speaker = [56, 68];           // speaker holes on both side edges, |Z|
 plug_len = 6.7;               // USB-C plug shell
 
 // ---- Removal ----
@@ -178,3 +179,15 @@ top_snap = [3.5, 8, 0.8, 22]; // top cover's snap tongue at each end: thickness 
 top_peg = [3.8, 8, 12];       // rigid tongue beside it, which takes every push but the lift: thickness, width, depth
 top_joint = [15, 1.2, 0.2];   // both start at this depth, behind the swinging cover; socket walls; play
 overlap = [5, 7.5, 18, 74.5]; // panel over the glass: left, right, at the right corner tabs, |Z| where the tabs start
+
+// ---- Guides: the tablet's metal edge runs on pads near both ends, the cover stays free ----
+pad_play = 0.5;               // upper pads above the metal edge
+pads = [[-120, -100], [107, 109], [-137, -120]];  // X: lower left; start of the lower and upper right; upper left
+pad_d = [0.25, 2.6, 3, 5];    // depths: start of all, end of the lower left, the upper left, the right pads
+lead_in = 30;                 // slope of the chamfers that lead the tablet in
+rear_d = 11;                  // rear contacts
+rear_t = 2.5;                 // their upright's thickness
+detent = [20, 4.5, 3.5, 1.65, 0.2]; // tongue length, width, thickness, bump height above the tablet's lower edge, preload
+detent_x = [-143.5, -121.4];  // tongue: root, tip
+detent_air = [1.8, 0.4, 0.6]; // its front face's depth, air in front, air behind and at the tip
+detent_fea = [4.8, 0.0072];   // this tongue in fea.py: stiffness in N/mm at E 1500, strain per mm; redo when `detent` changes

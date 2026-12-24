@@ -82,6 +82,45 @@ class CradleTest(RenderAsserts, unittest.TestCase):
         self.assert_all_empty("camera_view", [{}])
         self.assert_all_empty("key_access", [{}])
 
+    # ---- Guides, stops, detent, removal ----
+    def test_removal_path(self):
+        for c in (9.5, 10, 10.5):
+            self.assert_all_empty("removal", [{"cover_d": c, "stage": "slide"}, {"cover_d": c, "stage": "pull"}]
+                                  + [{"cover_d": c, "stage": "swing", "fraction": f / 24} for f in range(25)])
+        self.assert_all_blocked("removal", [{"stage": "pull", "swing": 3}])      # negative control
+
+    def test_docked_tablet_is_held(self):
+        # Every direction but left, which is the detent's job.
+        self.assert_all_blocked("held", [{"side": s, "probe": p} for s in ("left", "right") for p in (0, 1, 4, 5)])
+        self.assert_all_blocked("held", [{"side": "right", "probe": 2}])
+        self.assert_all_empty("held", [{"side": s, "probe": 2, "by": 0} for s in ("left", "right")])      # touches nothing where it rests
+
+    def test_captive_while_plugged(self):
+        # Turned by 2 degrees or lifted by 2 mm at any slide up to 17, the tablet meets the corner tabs or the pads.
+        self.assert_all_blocked("captive", [{"slide_at": s, "probe": p} for s in (0, 3.5, 7, 17) for p in (0, 1)])
+
+    def test_located_before_the_plug(self):
+        # 9.7 before the seat, 3 before the plug touches: the right end is already guided up, down, forward and back.
+        # The cover has 1 of air behind it until the user adds the shims, hence 1.5 back.
+        self.assert_all_blocked("held", [{"side": "right", "slide_at": 9.7, "by": b, "probe": p}
+                                         for b, p in ((1, 0), (1, 1), (1, 4), (1.5, 5))])
+        self.assert_rejected("the plug must be clear before the swing", travel=7)
+
+    def test_crooked_entry(self):
+        # Right half, swept from 20 to 17 of slide: the bare tablet 1 low, or tablet and cover 1 back, meets nothing blunt.
+        # (1 low with the cover on, its soft edge may brush the floor.)
+        self.assert_all_empty("crooked", [{"side": "right", "probe": 1}, {"side": "right", "probe": 5}])
+
+    def test_openings(self):
+        self.assert_all_empty("speakers", [{}])
+
+    def test_detent(self):
+        # Holds 4 N at 70 C (E 1500) and lets go by 7 N when cold (E 2000); the plug does the rest.
+        self.assertGreaterEqual(self.value("detent_force", E=1500), 4)
+        self.assertLessEqual(self.value("detent_force", E=2000), 7)
+        self.assertLessEqual(self.value("detent_strain"), 0.012)
+        self.assert_all_blocked("detent_engages", [{}])
+
 
 if __name__ == "__main__":
     unittest.main()
