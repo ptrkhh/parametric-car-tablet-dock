@@ -187,10 +187,10 @@ pad_d = [0.25, 2.6, 3, 5];    // depths: start of all, end of the lower left, th
 lead_in = 30;                 // slope of the chamfers that lead the tablet in
 rear_d = 11;                  // rear contacts
 rear_t = 2.5;                 // their upright's thickness
-detent = [20, 4.5, 3.5, 1.65, 0.2]; // tongue length, width, thickness, bump height above the tablet's lower edge, preload
-detent_x = [-143.5, -121.4];  // tongue: root, tip
+detent = [19.3, 4.5, 3.5, 1.65, 0.2]; // tongue length, width, thickness, bump height above the tablet's lower edge, preload
+detent_x = [-142.8, -121.4];  // tongue: root, tip
 detent_air = [1.8, 0.4, 0.6]; // its front face's depth, air in front, air behind and at the tip
-detent_fea = [4.8, 0.0072];   // this tongue in fea.py: stiffness in N/mm at E 1500, strain per mm; redo when `detent` changes
+detent_fea = [4.6, 0.0066];   // this tongue in fea.py: stiffness in N/mm at E 1500, strain per mm; redo when `detent` changes
 
 // ---- Adapter bay and clamp. An adapter is [width, thickness, length, body's middle behind the plug, neck] ----
 adapter_fit = [[6, 17], [2, 11]]; // least and most the clamp reaches: body's width, its back behind the plug's middle

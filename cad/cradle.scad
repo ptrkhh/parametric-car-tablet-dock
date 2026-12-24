@@ -141,7 +141,7 @@ function top_snap_stress() = let(F = 55, t = top_snap[0], w = top_snap[1], h = t
 function top_snap_strain() = 1.5 * top_snap[0] * top_snap[2] / pow(top_snap[3], 2);
 
 module front_body() {
-    difference() { front(); above_seam(0); }
+    difference() { front(); above_seam(0); detent_slot(); }
     right_stop([1 - half_h(), -69], [1 - half_h(), -69]);
     intersection() { face_block(); both_ends() joint_sockets(); }
 }
@@ -159,9 +159,12 @@ function floor_z() = -half_h() + edge_t;           // top of the floor between t
 module wedge(d, pts) plate_xz([dy(d[0]), dy(d[1])]) polygon(pts);
 // Stops the tablet's metal edge, clear of the cover's edge behind it and of the speakers between; the plate
 // behind the acrylic ties it to the side wall. The lower one stands on the floor, the upper one hangs from the top cover.
-module right_stop(z, tie) {
-    dbox([tablet_w / 2, tablet_w / 2 + 3], [0.5, tablet_t - 0.3], z);
-    dbox([tablet_w / 2, side_x() + 1], [0, 2.2], tie);
+module right_stop(z, tie) intersection() {
+    face_block();
+    union() {
+        dbox([tablet_w / 2, tablet_w / 2 + 3], [0.5, tablet_t - 0.3], z);
+        dbox([tablet_w / 2, side_x() + 1], [0, 2.2], tie);
+    }
 }
 module guides_top() {
     z0 = tablet_h / 2 + pad_play;
@@ -178,7 +181,6 @@ module guides_body() {
     k = (low() - floor_z()) / tan(lead_in);
     r = tablet_w / 2;
     x0 = swing_axis()[0];
-    s = [detent_x[0], detent_x[1] + detent_air[2]];             // slot for the tongue
     d = [detent_air[0], detent_air[0] + detent[1]];
     intersection() {
         face_block();
@@ -188,7 +190,7 @@ module guides_body() {
                     dbox([-face[0], face[0]], [0, rear_d + rear_t], [b, floor_z()]);
                     dbox([-face[0], x0], [0, swing_d() + rear_t], [b, floor_z()]);
                 }
-                dbox(s, [d[0] - detent_air[1], d[1] + detent_air[2]], [b - 1, 0]);
+                detent_slot();
             }
             // Upright: rear contact along the lower edge, and the floor's stiffness.
             translate([0, 0, b]) linear_extrude(low() + 7 - b) polygon([for (p = [[side_x() + 1, rear_d], [x0, rear_d], [x0 - 4, swing_d()],
@@ -205,6 +207,7 @@ module guides_body() {
 
 // ---- Detent: a bump on the tongue's tip, which the tablet's rounded corner presses down ----
 function detent_apex() = -tablet_w / 2 + corner_r - sqrt(pow(corner_r - detent[4], 2) - pow(corner_r - detent[3], 2));
+module detent_slot() dbox([detent_x[0], detent_x[1] + detent_air[2]], [detent_air[0] - detent_air[1], detent_air[0] + detent[1] + detent_air[2]], [-half_h() - 1, 0]);
 module detent_bump() {
     top = -half_h() + detent[2];
     h = low() + detent[3] - top;
@@ -219,7 +222,7 @@ function detent_force(E) = max([for (i = [0:200])
         V * G / (1 - 1.5 * e / detent[0] * G)]);
 function detent_strain() = detent_fea[1] * detent[3];
 
-module body_print() { front_body(); guides_body(); bay(); }
+module body_print(skin = 0.3) { front_body(); guides_body(); bay(skin); }
 
 // ---- Adapter bay. The tablet's port places the adapter. Foam tape on the clamp's two faces and a strap of thin
 // tape round both make adapter and clamp one piece, which a single bolt holds on the shelf. There is no stop
@@ -246,7 +249,8 @@ module strapped(a) hull() projection(cut = true) translate([0, 0, -strap[2]]) { 
 
 // Where the clamp's bolt can stand, left to right.
 function bolt_x() = let(e = tablet_w / 2 + neck_min + foam_t - clamp_bolt_at[0]) [e + adapter_fit[0][0], e + adapter_fit[0][1]];
-module bay() {
+// `skin` closes the slot below, so that the shelf prints as a bridge without support; it is cut open by hand.
+module bay(skin) {
     r = m5[0] / 2 + 0.3;
     d = span(clamp_bolt_at[1], clamp_shelf[1] / 2);
     x = [bolt_x()[0] - r - 3, side_x() + 1];
@@ -258,7 +262,7 @@ module bay() {
             for (y = [[d[0], d[0] + clamp_shelf[2]], [d[1] - clamp_shelf[2], d[1]]]) plate_xz([dy(y[0]), dy(y[1])])
                 polygon([[x[0], z + 0.1], [x[1], z + 0.1], [x[1], z - 2 - (x[1] - x[0]) / tan(overhang)], [x[0], z - 2]]);
         }
-        dbox([bolt_x()[0] - r, bolt_x()[1] + r], span(clamp_bolt_at[1], m5[0] / 2), [z - 1, clamp_z[0] + 1]);
+        dbox([bolt_x()[0] - r, bolt_x()[1] + r], span(clamp_bolt_at[1], m5[0] / 2), [z + skin, clamp_z[0] + 1]);
         dbox([x[0] - 1, bolt_x()[1] + washer5[0] / 2 + 0.3], span(clamp_bolt_at[1], washer5[0] / 2 + 0.2), [z - washer5[1] - 0.3, z]);   // washer above the nut
     }
 }

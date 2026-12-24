@@ -2,6 +2,7 @@
 // allowed motion exports an intersection that must be empty, a forbidden one an intersection
 // that must not be.
 include <../cad/cradle.scad>
+use <../cad/pieces.scad>
 
 check = "";
 stage = "";       // removal stage: "slide", "swing" or "pull"
@@ -22,7 +23,7 @@ directions = [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, -1, 0], [0, 1, 0
 module moved(by) translate(by * directions[probe]) children();
 module on_side() if (side == "") children(); else intersection() { children(); translate([side == "left" ? -500 : 0, -250, -250]) cube(500); }
 module sheets() translate([0, eps, 0]) panels();             // off the rim's back face, on which they rest
-module body_part() body_print();
+module body_part() body_print(-0.1);      // the skin under the clamp's slot is cut away
 module fixed() { printed(); sheets(); }
 module resting() translate([-eps, 0, eps]) children();       // off the pads and the right stop, which the tablet touches
 // Each part of the tablet and its cover is convex, so a hull of two poses is an exact straight sweep.
@@ -41,6 +42,7 @@ if (check == "values") {
 }
 else if (check == "panel") panel(side);
 else if (check == "front") { printed(); sheets(); }
+else if (check == "outside") difference() { printed(); slab([-50, 200]) outline(-0.02, -0.02, face[1]); }
 else if (check == "panels_clear") intersection() { sheets(); printed(); }
 else if (check == "panels_slide_in") intersection() { translate([0, 0, 180 * fraction]) sheets(); body_part(); }
 else if (check == "panel_held") intersection() { moved(1) panel(side); printed(); }
@@ -70,6 +72,13 @@ else if (check == "captive") intersection() { fixed(); resting() if (probe == 0)
 else if (check == "crooked") on_side() intersection() { fixed(); resting() moved(1 - 2 * eps) for (i = probe == 1 ? [0] : [0:6]) hull() for (s = [17, 20]) at_slide(s) docked_part(i); }
 else if (check == "speakers") intersection() { fixed(); for (x = [-1, 1], z = [-1, 1]) scale([x, 1, z]) dbox([tablet_w / 2, tablet_w / 2 + 4], [1.7, 4.6], speaker); }
 else if (check == "detent_engages") intersection() { docked(); detent_bump(); }
+else if (check == "detent_free") intersection() {
+    printed();
+    difference() {
+        dbox([detent_x[0] + eps, detent_x[1] + detent_air[2] - eps], [detent_air[0] - detent_air[1] + eps, detent_air[0] + detent[1] + detent_air[2] - eps], [-90, -78]);
+        dbox([-200, detent_x[1] + eps], [detent_air[0] - eps, detent_air[0] + detent[1] + eps], [-90, -78]);
+    }
+}
 else if (check == "adapter_in") intersection() { fixed(); for (i = [0:3]) hull() for (y = [0, 60]) translate([0, y, 0]) if (i < 3) adapter_part(i); else set_clamp(); }
 else if (check == "adapter_docked") intersection() { translate([eps, -eps, 0]) for (i = [0:2]) adapter_part(i); union() { fixed(); docked(); } }
 else if (check == "cables_clear") intersection() { adapter_cables(sizes); union() { fixed(); docked(); } }
@@ -79,6 +88,16 @@ else if (check == "clamp_bolt_bears") intersection() { translate([0, 0, probe ==
 else if (check == "strap_clear") intersection() { adapter_strap(sizes); union() { fixed(); docked(); } }
 else if (check == "bay_open") intersection() { body_part(); dbox([tablet_w / 2, tablet_w / 2 + 18], [0, 12], [-60, 80]); }
 else if (check == "adapter_held") intersection() { moved(by) adapter(sizes); union() { fixed(); set_clamp(); } }
+else if (check == "sample_clear") intersection() {
+    sample_tie();
+    union() {
+        for (i = [0:3]) hull() for (y = [0, 60]) translate([0, y, 0]) if (i < 3) adapter_part(i); else set_clamp();
+        adapter_cables(sizes);
+        clamp_bolt(sizes);
+        for (i = [0:6]) hull() for (s = [0, 1]) at_slide(s * travel) docked_part(i);
+        removal(travel, swing, 0) docked();
+    }
+}
 else if (check == "docked") docked();
 else if (check == "removed") removal(travel, swing, fraction * pull_out) docked();
 else assert(false, str("unknown check: ", check));

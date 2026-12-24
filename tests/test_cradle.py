@@ -1,9 +1,12 @@
 """Checks of the v2 cradle alone: tablet with its cover, acrylic front, guides, adapter bay and back."""
 
 import re
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
-from test_geometry import ROOT, RenderAsserts, render_stl, scad_names, stl_bounds
+from test_geometry import ROOT, RenderAsserts, render_stl, scad_names, solid_count, stl_bounds
 
 CAD = ROOT / "cad"
 CHECKS2 = ROOT / "tests" / "cradle_checks.scad"
@@ -51,6 +54,7 @@ class CradleTest(RenderAsserts, unittest.TestCase):
 
     def test_front_size(self):
         self.assertEqual(self.size("front"), (311.8, 173.3))
+        self.assert_all_empty("outside", [{}])       # nothing sticks out past the rounded corners
 
     def test_panels_fit_and_slide_in(self):
         self.assert_all_empty("panels_clear", [{}])
@@ -123,6 +127,7 @@ class CradleTest(RenderAsserts, unittest.TestCase):
         self.assertLessEqual(self.value("detent_force", E=2000), 7)
         self.assertLessEqual(self.value("detent_strain"), 0.012)
         self.assert_all_blocked("detent_engages", [{}])
+        self.assert_all_empty("detent_free", [{}])       # nothing but its root touches the tongue
 
     # ---- Adapter bay and clamp ----
     def each_adapter(self, **more):
@@ -151,6 +156,28 @@ class CradleTest(RenderAsserts, unittest.TestCase):
     def test_right_stop_prints_without_support(self):
         # The upper stop hangs from the top cover; the body has nothing in the air beside the tablet there.
         self.assert_all_empty("bay_open", [{}])
+
+    # ---- Test pieces ----
+    def test_samples_export(self):
+        for piece in ("usb_sample", "left_sample", "left_sample_top", "clamp"):
+            stl = render_stl(CAD / "pieces.scad", piece=piece)[1]
+            self.assertEqual(solid_count(stl), 1, piece)
+            self.assertAlmostEqual(stl_bounds(stl)[0][2], 0, 2, piece)
+        with tempfile.TemporaryDirectory() as tmp:
+            for kind, magic in (("dxf", b"  0"), ("pdf", b"%PDF")):
+                out = Path(tmp) / f"panels.{kind}"
+                run = subprocess.run(["openscad", "--hardwarnings", "-D", 'piece="sample_panels"', "-o", out, CAD / "pieces.scad"], capture_output=True, text=True)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertTrue(out.read_bytes().startswith(magic), kind)
+            # OpenSCAD puts the origin in the middle of the PDF's A4 page: both outlines must fit on it.
+            pairs = re.findall(r"^ *1([01])\n(-?[\d.]+)\n *2\1\n(-?[\d.]+)$", (Path(tmp) / "panels.dxf").read_text(), re.M)
+            self.assertGreater(len(pairs), 50)
+            self.assertLess(max(abs(float(x)) for _, x, _ in pairs), 100)
+            self.assertLess(max(abs(float(y)) for _, _, y in pairs), 140)
+
+    def test_usb_sample_takes_every_adapter(self):
+        # Its stand-in for the cradle's back leaves the way in, the cables, the bolt and the tablet free.
+        self.assert_all_empty("sample_clear", self.each_adapter())
 
 
 if __name__ == "__main__":
