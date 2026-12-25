@@ -33,7 +33,7 @@ class CradleTest(RenderAsserts, unittest.TestCase):
 
     def test_fixture_does_not_shadow_cad(self):
         cad = scad_names(CAD / "cradle.scad", CAD / "shapes.scad", CAD / "parameters.scad")
-        self.assertEqual(scad_names(CHECKS2) & cad, set())
+        self.assertEqual(scad_names(CHECKS2) & cad, {"part"})       # set on purpose: no rack ridges
 
     def test_docked_size(self):
         # The keys stand 0.8 above the tablet, below the cover's edge.
@@ -157,6 +157,26 @@ class CradleTest(RenderAsserts, unittest.TestCase):
         # The upper stop hangs from the top cover; the body has nothing in the air beside the tablet there.
         self.assert_all_empty("bay_open", [{}])
 
+    # ---- Back ----
+    def test_rear_contacts(self):
+        # 1.5 back, the docked tablet's cover meets print below and above the hinge, at the top right and at both lower ends.
+        self.assert_all_blocked("rear_contact", [{"probe": p} for p in range(5)])
+
+    def test_hinge_and_pen_clear(self):
+        self.assert_all_empty("hinge_pen", [{}])
+
+    def test_rear_camera_view(self):
+        self.assert_all_empty("rear_camera", [{}])
+
+    def test_top_cover_ties_to_the_rail(self):
+        # The top cover's plate carries the upper corners' push and pull to the rail.
+        self.assert_all_blocked("top_at_rail", [{"probe": p, "by": 0.4} for p in (2, 3, 4, 5)])
+
+    def test_cradle_is_one_solid(self):
+        stl = render_stl(CHECKS2, check="cradle", part="cradle")[1]
+        self.assertEqual(solid_count(stl), 1)
+        self.assertEqual([round(v, 2) for v in (stl_bounds(stl)[0][2], stl_bounds(stl)[1][2])], [-86.65, 84.75])
+
     # ---- Test pieces ----
     def test_samples_export(self):
         for piece in ("usb_sample", "left_sample", "left_sample_top", "clamp"):
@@ -176,7 +196,7 @@ class CradleTest(RenderAsserts, unittest.TestCase):
             self.assertLess(max(abs(float(y)) for _, _, y in pairs), 140)
 
     def test_usb_sample_takes_every_adapter(self):
-        # Its stand-in for the cradle's back leaves the way in, the cables, the bolt and the tablet free.
+        # Its lip leaves the way in, the cables, the bolt and the tablet free.
         self.assert_all_empty("sample_clear", self.each_adapter())
 
 

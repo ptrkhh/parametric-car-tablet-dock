@@ -149,6 +149,7 @@ module top_cover(barbs = true) {
     difference() { intersection() { front(); above_seam(0.1); } key_cut(); }
     right_stop([69, half_h() - 1], [seam[1] + 0.1, half_h() - 1]);
     guides_top();
+    top_tie();
     dbox([key_open[0][0] - 10, -8], [key_open[1][1] + 1, key_open[1][1] + 2.6], [half_h() - 8, half_h() - 1]);   // stiffens the top behind the opening
     intersection() { union() { face_block(); dbox([-150, 150], [0, 50], [40, 80]); } both_ends() joint_tongues(barbs); }
 }
@@ -252,12 +253,14 @@ function bolt_x() = let(e = tablet_w / 2 + neck_min + foam_t - clamp_bolt_at[0])
 // `skin` closes the slot below, so that the shelf prints as a bridge without support; it is cut open by hand.
 module bay(skin) {
     r = m5[0] / 2 + 0.3;
-    d = span(clamp_bolt_at[1], clamp_shelf[1] / 2);
+    d = [strut_d()[0][0], strut_d()[1][1]];
     x = [bolt_x()[0] - r - 3, side_x() + 1];
     z = clamp_z[0] - clamp_shelf[0];
     difference() {
         union() {
             dbox(x, d, [z, clamp_z[0]]);
+            // Thicker side wall where the shelf ends on it.
+            plate_xz([dy(d[0] - 2), dy(d[1] + 2)]) let(s = side_x(), t = 1.5) polygon([[s + 0.5, z - 12], [s, z - 12], [s - t, z - 12 + t / tan(overhang)], [s - t, clamp_z[0] + 15], [s + 0.5, clamp_z[0] + 15]]);
             // The nut slides between the ribs, which keep it from turning.
             for (y = [[d[0], d[0] + clamp_shelf[2]], [d[1] - clamp_shelf[2], d[1]]]) plate_xz([dy(y[0]), dy(y[1])])
                 polygon([[x[0], z + 0.1], [x[1], z + 0.1], [x[1], z - 2 - (x[1] - x[0]) / tan(overhang)], [x[0], z - 2]]);
@@ -278,7 +281,7 @@ module clamp() {
         box(span(-clamp_bolt_at[0], m5[0] / 2), [s[0] - m5[0] / 2 - 0.3, s[1] + m5[0] / 2 + 0.3], [z[0] - 1, z[1] + 1]);
     }
     plate_yz([0, 3.2]) polygon([[-4.3, z[2]], [3, z[2]], [3, 5], [14, z[1]], [14, z[0]], [1.5, z[0]], [-4.3, z[0] + 5.8 / tan(overhang)]]);
-    plate_yz([-7.4, 3.2]) polygon([[0, z[2]], [3.2, z[2]], [3.2, -20], [1.5, -19.6 - 1.5 / tan(overhang)], [0, -19.6]]);     // starts above a cable's plug
+    plate_yz([-7.4, 3.2]) polygon([[0, z[2]], [3.35, z[2]], [3.35, -20], [1.5, -19.6 - 1.5 / tan(overhang)], [0, -19.6]]);     // starts above a cable's plug
 }
 module clamp_at(a) translate([clamp_xy(a)[0], dy(clamp_xy(a)[1]), 0]) clamp();
 // M5 x 35 pointing down, two washers, nut, and the short arm of its key; `gap` takes them off the print.
@@ -290,3 +293,108 @@ module clamp_bolt(a, gap = 0) translate([clamp_xy(a)[0] - clamp_bolt_at[0], dy(c
     translate([0, 0, top]) cylinder(d = m5[3], h = m5[4] + 28);
     translate([0, 0, under - 4]) cylinder(d = 8 / cos(30), h = 4.1, $fn = 6);
 }
+
+// ---- Back ----
+function rail_y() = [dy(rear_d), pivot2[0] + joint_w / 2];
+function rail_z() = [pivot2[1] - height_travel - cheek_r, pivot2[1] + cheek_r];    // rack zone
+function rail_top() = half_h() - shell_t - 0.3;
+function rail_cells() = let(t = rail[3], a = rail_y()[0] + rail[2], s = pivot2[0] - m5[0] / 2, e = pivot2[0] + m5[0] / 2,
+    m = (a + s - t) / 2) [[a, m - t / 2], [m + t / 2, s - t], [s, e], [e + t, rail_y()[1] - rail[1]]];
+// Rail from the side: its front steps back behind the hinge and the pen pocket, its foot clears the dashboard's nose.
+module rail_side(top) {
+    b = -half_h();
+    ry = rail_y();
+    zc = rail_z()[0] + cheek_r - sqrt(pow(cheek_r, 2) - pow(joint_w / 2, 2));      // the shoe's lowest rear corner
+    h = [dy(hinge_cut[0]), hinge_cut[1]];
+    polygon([[ry[0], b], [dy(floor_plate[1]), b], [ry[1], zc], [ry[1], top], [dy(pen_cut[0]), top], [dy(pen_cut[0]), pen_cut[1]], [ry[0], pen_cut[1]],
+        [ry[0], h[1] + (h[0] - ry[0]) / tan(overhang)], [h[0], h[1]], [h[0], -h[1]], [ry[0], -h[1]]]);
+}
+function ridge_w() = rack[1] / tan(overhang) + rack[2] / 2;      // half width at the root
+// Rack ridge along Y at height z on a face normal to X at x: flanks at `overhang`, flat crest, rising toward dir (+1 or -1).
+module ridge(x, dir, y, z) if (part != "fea") translate([x, y[1], z]) rotate([90, 0, 0]) linear_extrude(y[1] - y[0])
+    polygon([[-0.01 * dir, -ridge_w()], [dir * rack[1], -rack[2] / 2], [dir * rack[1], rack[2] / 2], [-0.01 * dir, ridge_w()]]);
+module rail() difference() {
+    p = rack[0];
+    union() {
+        difference() {
+            plate_yz(span(0, rail[0] / 2)) rail_side(rail_top());
+            intersection() {
+                for (c = rail_cells()) box(span(0, rail[0] / 2 - rail[1]), c, [-100, 100]);
+                plate_yz(span(0, rail[0])) intersection() {
+                    offset(delta = -rail[1]) rail_side(100);
+                    translate([rail[2] - rail[1], 0]) offset(delta = -rail[1]) rail_side(100);
+                }
+            }
+        }
+        intersection() {
+            for (n = [-floor(cheek_r / p) : floor((height_travel + cheek_r) / p)]) ridge(rail[0] / 2, 1, span(pivot2[0], joint_w / 2), pivot2[1] - n * p);
+            plate_yz([0, rail[0]]) rail_side(rail_top());
+        }
+    }
+    // Slot with a pointed top, so it prints without support.
+    plate_yz(span(0, rail[0])) let(r = m5[0] / 2, z0 = pivot2[1] - height_travel - r, z1 = pivot2[1] + r)
+        polygon([[pivot2[0] - r, z0], [pivot2[0] + r, z0], [pivot2[0] + r, z1], [pivot2[0], z1 + r / tan(overhang)], [pivot2[0] - r, z1]]);
+}
+module back() {
+    b = -half_h();
+    rail();
+    // Floor plate behind the upright; on the left it starts behind the swinging cover.
+    intersection() {
+        slab([0, 50]) outline(0, 0, face[1]);
+        translate([0, 0, b]) linear_extrude(floor_plate[0]) polygon([for (p = [[-150, swing_d() + 1], [swing_axis()[0] - 3, swing_d() + 1], [swing_axis()[0] + 1, rear_d + 1], [150, rear_d + 1],
+            [150, floor_plate[2]], [2 * rail[0], floor_plate[1]], [-2 * rail[0], floor_plate[1]], [-150, floor_plate[2]]]) [p[0], dy(p[1])]]);
+    }
+    // The upright grows toward the rail: a beam for the weight on the pads at both ends.
+    wedge([rear_d, rear_d + rear_t], [[-121, b + upright_h[1]], [-121, b], [100, b], [100, b + upright_h[2]], [0, b + upright_h[0]]]);
+    strut();
+    cable_clip();
+}
+// Two struts from the floor to the free end of the clamp's shelf, which would otherwise swing the side wall when the
+// plug is pulled. One stands in front of the way in for washer and nut, one behind it; a rib ties their feet to the upright.
+function strut_d() = let(r = washer5[0] / 2 + 0.2, d = clamp_bolt_at[1], t = clamp_shelf[2]) [[d - r - t, d - r], [d + clamp_shelf[1] / 2 - t, d + clamp_shelf[1] / 2]];
+module strut() {
+    b = -half_h();
+    x = bolt_x()[0] - m5[0] / 2 - 1.8;     // just past the shelf's free end
+    z = clamp_z[0];
+    k = bay_strut;
+    for (d = strut_d()) plate_xz([dy(d[0]), dy(d[1])]) polygon([[k[0], b], [k[0] + k[1], b], [x, z - 9], [x, z], [x - k[1], z]]);
+    box([k[0] + 3, k[0] + 3 + k[2]], [dy(rear_d + 1), dy(strut_d()[1][1])], [b, b + 12]);
+}
+// Open clip for a cable that comes along the floor plate and leaves toward the base beside the fork.
+module cable_clip() {
+    c = cable_d;
+    z = -half_h() + floor_plate[0];
+    for (s = [-1, 1]) translate([clip_at[0], 0, 0]) scale([s, 1, 1]) {
+        dbox([c / 2 + 0.5, c / 2 + 2], [clip_at[1], clip_at[1] + 10], [z - 0.1, z + c + 2.5]);
+        plate_xz([dy(clip_at[1]), dy(clip_at[1] + 10)]) polygon([[c / 2 + 1, z + c - 0.7], [c / 2 - 0.5, z + c + 1], [c / 2 - 0.5, z + c + 2.5], [c / 2 + 1, z + c + 2.5]]);
+    }
+}
+// Part of the top cover: a plate back to the rail's rear, two blocks down into the rail, and the upper right rear contact.
+module top_tie() {
+    t = half_h();
+    y = [for (p = [[-top_plate[1], face[2] - 3], [-2 * rail[0], top_plate[0]], [2 * rail[0], top_plate[0]], [top_plate[1], face[2] - 3]]) [p[0], dy(p[1])]];
+    translate([0, 0, t - shell_t]) linear_extrude(shell_t) polygon(y);
+    e = top_plate[4];
+    intersection() {
+        translate([0, 0, t - 20]) linear_extrude(19) difference() {
+            polygon(y);
+            offset(delta = -top_plate[3]) polygon(concat(y, [[top_plate[1], -50], [-top_plate[1], -50]]));
+        }
+        z = t - shell_t;
+        plate_xz([0, 100]) for (s = [0, 1]) let(x = (s * 2 - 1) * (rail[0] / 2 + 0.3), o = s * 2 - 1)
+            polygon([[x, z + 0.1], [x, z - top_plate[2]], [e[s] - o * 12, z - top_plate[2]], [e[s], z], [e[s], z + 0.1]]);
+    }
+    for (i = [1, 3]) let(c = rail_cells()[i], x = rail[0] / 2 - rail[1] - tenon[1], y0 = max(c[0], dy(pen_cut[0]) + rail[2]))
+        box([-x, x], [y0 + tenon[1], c[1] - tenon[1]], [t - shell_t - 0.3 - tenon[0], t - 1]);
+    for (s = [-1, 1]) scale([s, 1, 1]) dbox([rail[0] / 2 + 0.2, rail[0] / 2 + 1.8], [pen_cut[0], top_plate[0]], [t - shell_t - top_plate[2], t - 1]);   // stiffen the plate beside the rail
+    // Rear contact right of the pen pocket. Ribs carry its push to the plate's rear edge and to the side wall.
+    dbox([77, 120], [rear_d, rear_d + rear_t], [64, t - 1]);
+    for (r = [[77, 42], [118.4, 33.5]]) plate_yz([r[0], r[0] + 1.6])
+        polygon([[dy(rear_d + 1), 64], [dy(rear_d + 2), 64], [dy(rear_d + 19), t - 6], [dy(r[1]), t - 6], [dy(r[1]), t - 1], [dy(rear_d + 1), t - 1]]);
+    intersection() {
+        slab([0, 50]) outline(0.5, 0.5, face[1]);
+        union() { dbox([119, 200], [rear_d, rear_d + 1.6], [t - 9, t - 1]); dbox([105, 200], [32.4, 34], [t - 6, t - 1]); }
+    }
+}
+module cradle_rigid(skin = 0.3) { body_print(skin); back(); }
+module cradle() { cradle_rigid(); detent_bump(); }

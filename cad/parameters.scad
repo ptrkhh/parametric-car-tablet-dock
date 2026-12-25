@@ -200,3 +200,15 @@ strap = [0.3, 7, 19];         // strapping tape round adapter and clamp: thickne
 clamp_z = [-29, -8, 20];      // clamp: bottom and top of the foot, top of both faces
 clamp_bolt_at = [5.3, 24.5];   // clamp bolt: left of the clamp's side face, depth behind the glass
 clamp_shelf = [4, 14, 2.8];   // shelf under the clamp: thickness, width (d), thickness of the two ribs below
+
+// ---- Back: box rail, floor plate, upright, and the top cover's plate, which ties the upper corners to the rail ----
+pivot2 = [37.5, 56];          // pitch axis, as `pivot`, moved back for the pen pocket
+hinge_cut = [15.2, 8];        // rail's front face behind the hinge: depth, half height; the tablet can stand 1 back while it goes in
+pen_cut = [23.2, 48];         // the same behind the pen pocket and above it: depth, from this Z up
+floor_plate = [2.4, 43.5, 22]; // behind the upright: thickness, depth at the rail and at the ends; the rear support pushes on its edge
+upright_h = [38, 16, 11];     // the upright's height at the rail, 121 left of it, and 100 right of it
+bay_strut = [80, 8, 2.4];      // two struts from the floor to the clamp shelf's free end: left edge on the floor, width; rib at their feet
+top_plate = [56, 112, 5, 1.6, [-90, 108]]; // top cover's plate: depth at the rail, half width where it leaves the back edge; rib along its rear
+                              // edge: height, thickness, ends (the rear camera looks out left of it)
+tenon = [16, 0.15];           // top cover's two blocks in the rail's open end: length, play a side
+clip_at = [28, 30];           // cable clip on the floor plate: X, depth of its front

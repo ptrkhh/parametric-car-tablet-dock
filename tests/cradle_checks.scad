@@ -5,6 +5,7 @@ include <../cad/cradle.scad>
 use <../cad/pieces.scad>
 
 check = "";
+part = "fea";     // without the rack's ridges, which only slow the checks down
 stage = "";       // removal stage: "slide", "swing" or "pull"
 fraction = 0;     // position within a stage or an assembly step, 0..1
 probe = 0;        // direction: 0 up, 1 down, 2 right, 3 left, 4 forward (to the occupant), 5 back
@@ -23,7 +24,7 @@ directions = [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, -1, 0], [0, 1, 0
 module moved(by) translate(by * directions[probe]) children();
 module on_side() if (side == "") children(); else intersection() { children(); translate([side == "left" ? -500 : 0, -250, -250]) cube(500); }
 module sheets() translate([0, eps, 0]) panels();             // off the rim's back face, on which they rest
-module body_part() body_print(-0.1);      // the skin under the clamp's slot is cut away
+module body_part() cradle_rigid(-0.1);    // the skin under the clamp's slot is cut away
 module fixed() { printed(); sheets(); }
 module resting() translate([-eps, 0, eps]) children();       // off the pads and the right stop, which the tablet touches
 // Each part of the tablet and its cover is convex, so a hull of two poses is an exact straight sweep.
@@ -89,7 +90,7 @@ else if (check == "strap_clear") intersection() { adapter_strap(sizes); union() 
 else if (check == "bay_open") intersection() { body_part(); dbox([tablet_w / 2, tablet_w / 2 + 18], [0, 12], [-60, 80]); }
 else if (check == "adapter_held") intersection() { moved(by) adapter(sizes); union() { fixed(); set_clamp(); } }
 else if (check == "sample_clear") intersection() {
-    sample_tie();
+    sample_lip();
     union() {
         for (i = [0:3]) hull() for (y = [0, 60]) translate([0, y, 0]) if (i < 3) adapter_part(i); else set_clamp();
         adapter_cables(sizes);
@@ -98,6 +99,24 @@ else if (check == "sample_clear") intersection() {
         removal(travel, swing, 0) docked();
     }
 }
+else if (check == "rear_contact") intersection() {
+    translate([eps, 1.5 - eps, eps]) docked();
+    printed();
+    let(b = [[[-7, 7], [-70, -10]], [[-7, 7], [12, 47]], [[76, 125], [60, 86]], [[-125, -90], [-83, -70]], [[90, 127], [-83, -70]]][probe]) dbox(b[0], [5, 30], b[1]);
+}
+else if (check == "hinge_pen") intersection() {
+    printed();
+    union() {
+        dbox([-128.9, 128.9], [cover_edge[0], hinge[0] + 0.5 - eps], span(0, hinge[1] + 0.5));
+        dbox(pen[1] + [-0.5, 0.5], [cover_edge[0], pen[0] + 0.5 - eps], pen[2] + [-0.5, 0.5]);
+    }
+}
+else if (check == "rear_camera") intersection() {
+    printed();
+    translate([camera[0], dy(tablet_t), camera[1]]) rotate([-90, 0, 0]) cylinder(h = 150, r1 = 0, r2 = 150 * tan(camera_half_angle));
+}
+else if (check == "top_at_rail") intersection() { moved(by) top_cover(false); body_part(); dbox([-10, 10], [0, 80], [0, 100]); }
+else if (check == "cradle") cradle();
 else if (check == "docked") docked();
 else if (check == "removed") removal(travel, swing, fraction * pull_out) docked();
 else assert(false, str("unknown check: ", check));
