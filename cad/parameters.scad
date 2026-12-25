@@ -78,17 +78,19 @@ adapter_fit = [[6, 17], [2, 11]]; // least and most the clamp reaches: body's wi
 neck_min = 2.5;  neck_w = 12;  neck_d = 4.8;      // shortest neck; largest neck across Z and in depth
 foam_t = 1;                   // foam tape on the clamp
 strap = [0.3, 7, 19];         // strapping tape round adapter and clamp: thickness allowed, its lower and upper edge (Z)
-clamp_z = [-29, -8, 20];      // clamp: bottom and top of the foot, top of both faces
+clamp_z = [-29, -6.5, 20];    // clamp: bottom and top of the foot, top of both faces
+clamp_t = 3.6;                // its side plate
 clamp_bolt_at = [5.3, 24.5];   // clamp bolt: left of the clamp's side face, depth behind the glass
 clamp_shelf = [4, 14, 2.8];   // shelf under the clamp: thickness, width (d), thickness of the two ribs below
 
 // ---- Back: box rail, floor plate, upright, and the top cover's plate, which ties the upper corners to the rail ----
 hinge_cut = [15.2, 8];        // rail's front face behind the hinge: depth, half height; the tablet can stand 1 back while it goes in
 pen_cut = [23.2, 48];         // the same behind the pen pocket and above it: depth, from this Z up
+plate_ribs = [[-98.8, -80.8, -62.8, 97.2], 2.4, 12, 8]; // ribs from the upright to the rear support's blocks, whose edges the plate alone would bend over: X, thickness, height, height above the plate at its rear edge
 floor_plate = [2.4, 43.5, 22]; // behind the upright: thickness, depth at the rail and at the ends; the rear support pushes on its edge
 upright_h = [38, 16, 11];     // the upright's height at the rail, 121 left of it, and 100 right of it
 bay_strut = [80, 8, 2.4];      // two struts from the floor to the clamp shelf's free end: left edge on the floor, width; rib at their feet
-top_plate = [56, 112, 5, 1.6, [-90, 108]]; // top cover's plate: depth at the rail, half width where it leaves the back edge; rib along its rear
+top_plate = [56, 112, 5.5, 1.6, [-90, 108]]; // top cover's plate: depth at the rail, half width where it leaves the back edge; rib along its rear
                               // edge: height, thickness, ends (the rear camera looks out left of it)
 tenon = [16, 0.15];           // top cover's two blocks in the rail's open end: length, play a side
 clip_at = [28, 30];           // cable clip on the floor plate: X, depth of its front
@@ -135,15 +137,15 @@ socket = [0.15, 4, 18, 40]; // split socket: radial clearance, wall at the equat
 pinch = [30, 11, 13.5, 2, 16.5, 5.5]; // socket clamp bar: length (the M5 joint), width, bolt axis from the ball centre, slit, height, bottom chamfer
 nose_gap = 10;             // dashboard nose allowance: nothing below the pad plane within this of the pads' front edge
 tube = [3.2, 16];          // hollow girders: wall, width of the cross beam and of the tail end
-girder_h = [28, 28, 16, 22, 10, 8]; // girder heights: hub, tail root, tail end, cross beam at the hub, at the feet;
+girder_h = [28, 30, 16, 22, 10, 11]; // girder heights: hub, tail root, tail end, cross beam at the hub, at the feet;
                            // leg of the fillets between the cross beam and the hub
 // The screen hangs ahead of the front feet, so the dock tips forward. A tail carries a third foot
 // and an open shelf toward the windshield: stick-on weights there cancel the pull on the rear tape.
 // Weights are cheaper than printed length, so the tail is short and the shelf roomy; no printed
 // part is meant to act as weight.
-rear_reach = 100;          // rear foot behind the front feet (Y); longer needs fewer weights
-ballast = [100, 80, 37];   // weights' envelope on the shelf X, Y, Z, beside the rear foot
-shelf = [3.2, 1.6, 12, 24]; // shelf plate, rib thickness, rib and rim height at the outer edge, rib height at the tail
+rear_reach = 85;           // rear foot behind the front feet (Y); longer needs fewer weights
+ballast = [100, 80, 43];   // weights' envelope on the shelf X, Y, Z, beside the rear foot
+shelf = [3.2, 2, 12, 26];   // shelf plate, rib thickness, rib and rim height at the outer edge, rib height at the tail
 
 // ---- Print service ----
 overhang = 40;             // steepest face, in degrees from vertical, that is designed to print without support

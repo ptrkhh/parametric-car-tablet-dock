@@ -260,7 +260,7 @@ module bay(skin) {
         union() {
             dbox(x, d, [z, clamp_z[0]]);
             // Thicker side wall where the shelf ends on it.
-            plate_xz([dy(d[0] - 2), dy(d[1] + 2)]) let(s = side_x(), t = 1.5) polygon([[s + 0.5, z - 12], [s, z - 12], [s - t, z - 12 + t / tan(overhang)], [s - t, clamp_z[0] + 15], [s + 0.5, clamp_z[0] + 15]]);
+            plate_xz([dy(d[0] - 4), dy(d[1] + 2)]) let(s = side_x(), t = 1.5) polygon([[s + 0.5, z - 12], [s, z - 12], [s - t, z - 12 + t / tan(overhang)], [s - t, clamp_z[0] + 15], [s + 0.5, clamp_z[0] + 15]]);
             // The nut slides between the ribs, which keep it from turning.
             for (y = [[d[0], d[0] + clamp_shelf[2]], [d[1] - clamp_shelf[2], d[1]]]) plate_xz([dy(y[0]), dy(y[1])])
                 polygon([[x[0], z + 0.1], [x[1], z + 0.1], [x[1], z - 2 - (x[1] - x[0]) / tan(overhang)], [x[0], z - 2]]);
@@ -277,11 +277,11 @@ module clamp() {
     left = -clamp_bolt_at[0] - m5[0] / 2 - 4.2;
     difference() {
         translate([0, 0, z[0]]) linear_extrude(z[1] - z[0])
-            polygon([[-7.4, 1.5], [3.2, 1.5], [3.2, end], [left, end], [left, 4.2], [-7.4, 4.2]]);      // cut corner: the cover's edge
+            polygon([[-7.4, 1.5], [clamp_t, 1.5], [clamp_t, end], [left, end], [left, 4.2], [-7.4, 4.2]]);      // cut corner: the cover's edge
         box(span(-clamp_bolt_at[0], m5[0] / 2), [s[0] - m5[0] / 2 - 0.3, s[1] + m5[0] / 2 + 0.3], [z[0] - 1, z[1] + 1]);
     }
-    plate_yz([0, 3.2]) polygon([[-4.3, z[2]], [3, z[2]], [3, 5], [14, z[1]], [14, z[0]], [1.5, z[0]], [-4.3, z[0] + 5.8 / tan(overhang)]]);
-    plate_yz([-7.4, 3.2]) polygon([[0, z[2]], [3.35, z[2]], [3.35, -20], [1.5, -19.6 - 1.5 / tan(overhang)], [0, -19.6]]);     // starts above a cable's plug
+    plate_yz([0, clamp_t]) polygon([[-4.3, z[2]], [3, z[2]], [3, 5], [14, z[1]], [14, z[0]], [1.5, z[0]], [-4.3, z[0] + 5.8 / tan(overhang)]]);
+    plate_yz([-7.4, clamp_t]) polygon([[0, z[2]], [3.35, z[2]], [3.35, -20], [1.5, -19.6 - 1.5 / tan(overhang)], [0, -19.6]]);     // starts above a cable's plug
 }
 module clamp_at(a) translate([clamp_xy(a)[0], dy(clamp_xy(a)[1]), 0]) clamp();
 // M5 x 35 pointing down, two washers, nut, and the short arm of its key; `gap` takes them off the print.
@@ -346,19 +346,22 @@ module back() {
     }
     // The upright grows toward the rail: a beam for the weight on the pads at both ends.
     wedge([rear_d, rear_d + rear_t], [[-121, b + upright_h[1]], [-121, b], [100, b], [100, b + upright_h[2]], [0, b + upright_h[0]]]);
+    for (x = plate_ribs[0]) let(e = plate_edge(x) - 1)
+        plate_yz([x, x + plate_ribs[1]]) polygon([[dy(rear_d + 1), b], [dy(e), b], [dy(e), b + floor_plate[0] + plate_ribs[3]], [dy(rear_d + rear_t), b + plate_ribs[2]], [dy(rear_d + 1), b + plate_ribs[2]]]);
     strut();
     cable_clip();
 }
 // Two struts from the floor to the free end of the clamp's shelf, which would otherwise swing the side wall when the
 // plug is pulled. One stands in front of the way in for washer and nut, one behind it; a rib ties their feet to the upright.
 function strut_d() = let(r = washer5[0] / 2 + 0.2, d = clamp_bolt_at[1], t = clamp_shelf[2]) [[d - r - t, d - r], [d + clamp_shelf[1] / 2 - t, d + clamp_shelf[1] / 2]];
+function plate_edge(x) = floor_plate[1] + (floor_plate[2] - floor_plate[1]) * (abs(x) - 2 * rail[0]) / (150 - 2 * rail[0]);      // floor plate's rear edge, depth
 module strut() {
     b = -half_h();
     x = bolt_x()[0] - m5[0] / 2 - 1.8;     // just past the shelf's free end
     z = clamp_z[0];
     k = bay_strut;
     for (d = strut_d()) plate_xz([dy(d[0]), dy(d[1])]) polygon([[k[0], b], [k[0] + k[1], b], [x, z - 9], [x, z], [x - k[1], z]]);
-    box([k[0] + 3, k[0] + 3 + k[2]], [dy(rear_d + 1), dy(strut_d()[1][1])], [b, b + 12]);
+    box([k[0] + 3, k[0] + 3 + k[2]], [dy(rear_d + 1), dy(plate_edge(k[0]) - 1)], [b, b + 12]);
 }
 // Open clip for a cable that comes along the floor plate and leaves toward the base beside the fork.
 module cable_clip() {
@@ -386,7 +389,7 @@ module top_tie() {
     }
     for (i = [1, 3]) let(c = rail_cells()[i], x = rail[0] / 2 - rail[1] - tenon[1], y0 = max(c[0], dy(pen_cut[0]) + rail[2]))
         box([-x, x], [y0 + tenon[1], c[1] - tenon[1]], [t - shell_t - 0.3 - tenon[0], t - 1]);
-    for (s = [-1, 1]) scale([s, 1, 1]) dbox([rail[0] / 2 + 0.2, rail[0] / 2 + 1.8], [pen_cut[0], top_plate[0]], [t - shell_t - top_plate[2], t - 1]);   // stiffen the plate beside the rail
+    for (s = [-1, 1]) scale([s, 1, 1]) dbox([rail[0] / 2 + 0.2, rail[0] / 2 + 2.6], [pen_cut[0], top_plate[0]], [t - shell_t - top_plate[2], t - 1]);   // stiffen the plate beside the rail
     // Rear contact right of the pen pocket. Ribs carry its push to the plate's rear edge and to the side wall.
     dbox([77, 120], [rear_d, rear_d + rear_t], [64, t - 1]);
     for (r = [[77, 42], [118.4, 33.5]]) plate_yz([r[0], r[0] + 1.6])

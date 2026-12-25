@@ -32,6 +32,7 @@ wall one element thick). p99.5 is volume-weighted, each corner value carrying a 
 PNGs show the nodal average of those values on the boundary surface, colour scale capped at the body p99.5.
 """
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -57,16 +58,19 @@ def read_stl(path):
     tri = tri.astype(float).reshape(-1, 3, 3)
     v, inv = np.unique(tri.reshape(-1, 3), axis=0, return_inverse=True)
     vol = np.einsum("ij,ij", tri[:, 0], np.cross(tri[:, 1], tri[:, 2])) / 6
-    return v, inv.reshape(-1, 3).astype(np.int32), vol, hashlib.sha1(raw).hexdigest()[:12]
+    f = inv.reshape(-1, 3).astype(np.int32)
+    f = np.take_along_axis(f, (f.argmin(1)[:, None] + np.arange(3)) % 3, 1)   # OpenSCAD writes the facets in another order every time
+    f = f[np.lexsort(f.T[::-1])]
+    return v, f, vol, hashlib.sha1(v.tobytes() + f.tobytes()).hexdigest()[:12]
 
 
-def tet_mesh(v, f, h, eps, cache):
+def tet_mesh(v, f, h, eps, cache, energy=10):
     if os.path.exists(cache):
         d = np.load(cache)
         return d["p"], d["t"]
     import pytetwild
-    p, t = pytetwild.tetrahedralize(v, f, edge_length_abs=h, epsilon=eps / np.linalg.norm(np.ptp(v, axis=0)), quiet=True)
-    if os.path.exists("__tracked_surface.stl"):  # fTetWild litters the cwd
+    p, t = pytetwild.tetrahedralize(v, f, edge_length_abs=h, epsilon=eps / np.linalg.norm(np.ptp(v, axis=0)), stop_energy=energy, quiet=True)
+    with contextlib.suppress(FileNotFoundError):  # fTetWild litters the cwd; a run beside this one may have cleaned up
         os.remove("__tracked_surface.stl")
     used, t = np.unique(t, return_inverse=True)  # drop vertices no tet uses
     p, t = p[used], t.reshape(-1, 4)
@@ -118,7 +122,8 @@ def run(c, base, out):
     path = c["stl"] if os.path.exists(c["stl"]) else os.path.join(base, c["stl"])
     v, f, stl_vol, sha = read_stl(path)
     h, eps = c["mesh_size"], c.get("envelope", 0.1)
-    p, t = tet_mesh(v, f, h, eps, os.path.join(out, f"mesh-{sha}-{h}-{eps}.npz"))
+    q = c.get("stop_energy", 10)  # elements' quality; higher is rougher and meshes faster
+    p, t = tet_mesh(v, f, h, eps, os.path.join(out, f"mesh-{sha}-{h}-{eps}-{q}.npz"), q)
     tm["mesh_s"], t0 = time.time() - t0, time.time()
 
     m = MeshTet(np.ascontiguousarray(p.T), np.ascontiguousarray(t.T))

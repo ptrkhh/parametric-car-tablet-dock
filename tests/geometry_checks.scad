@@ -60,12 +60,16 @@ cheek_b = shoe_out + 2 * (k_teeth * teeth_r[1] + 0.4) + teeth_play;     // +X ch
 pitch_bolt = [-(rail[0] / 2 + teeth_play + cheek_t[0]), cheek_b + cheek_t[1], 35];
 // A hex rod (the nut) has a flat toward +Z, as the nut pockets do.
 module rod_x(x0, x1, d, fn = 32) translate([x0, 0, 0]) rotate([0, 90, 0]) rotate([0, 0, fn == 6 ? 30 : 0]) cylinder(d = d, h = x1 - x0, $fn = fn);
-module bolt_clear(b) {
+module bolt_clear(b, short = false) {
     wt = washer5[1];
     rod_x(b[0] - wt, b[0] - wt + b[2], 5);                                  // shank
     rod_x(b[0] - wt - collision_eps, b[0] - collision_eps, washer5[0]);         // washer
     rod_x(b[0] - wt - m5[4], b[0] - wt - collision_eps, m5[3]);             // head
-    rod_x(b[0] - wt - m5[4] - 60, b[0] - wt - m5[4], m5[3]);                // hex key and hand
+    if (!short) rod_x(b[0] - wt - m5[4] - 60, b[0] - wt - m5[4], m5[3]);     // hex key and hand
+    else {      // the key's short arm (29 on common 4 mm keys) in the head, its long arm (74) swung 60 degrees and more: one flat of the hexagon
+        rod_x(b[0] - wt - m5[4] - 32, b[0] - wt - m5[4], m5[3]);
+        translate([b[0] - wt - m5[4] - 32, 0, 0]) rotate([0, 90, 0]) linear_extrude(8) polygon([[0, 0], for (a = [-35 : 5 : 35]) [-80 * cos(a), 80 * sin(a)]]);
+    }
     rod_x(b[1] - m5[2] + collision_eps, b[1] - m5[2] + 4, 8 / cos(30), 6);  // 8 AF × 4 nut on the pocket floor
 }
 // Rings that must lie wholly inside material: under the washer and under the nut.
@@ -113,7 +117,7 @@ bolt_up = -ball[0] / 2 * sin(socket[2]) + pinch[5] + (pinch[4] - pinch[5]) / 2; 
 // One bolt per foot: along Y through the socket's clamp bar, head at the front.
 module at_foot_bolt(s) translate([foot_x(s) + hand(s) * pinch[2], foot_at_y(s), ball[1] + bolt_up]) rotate([0, 0, 90]) children();
 module foot_hardware(fn) for (s = [-1, 1, 0])
-    at_foot_bolt(s) { if (fn == "clear") bolt_clear(foot_bolt); else bolt_bearing(foot_bolt); }
+    at_foot_bolt(s) { if (fn == "clear") bolt_clear(foot_bolt, s == 0); else bolt_bearing(foot_bolt); }
 module test_base() base(test_pitch(), test_roll());
 
 // ---- Weight shelf: written from the parameters, independently of the CAD's shelf functions ----
