@@ -5,12 +5,13 @@ include <../cad/cradle.scad>
 use <../cad/pieces.scad>
 
 check = "";
-part = "fea";     // without the rack's ridges, which only slow the checks down
+teeth = false;    // the rack's ridges
 stage = "";       // removal stage: "slide", "swing" or "pull"
 fraction = 0;     // position within a stage or an assembly step, 0..1
 probe = 0;        // direction: 0 up, 1 down, 2 right, 3 left, 4 forward (to the occupant), 5 back
 side = "";        // "left" or "right"
-sizes = [12.7, 7.5, 49.2, 0, 2.75]; // adapter, as in test_cradle.py
+kind = "tee";     // adapter, see `adapters` in parameters.scad
+sizes = [for (a = adapters) if (a[0] == kind) a[1]][0];
 slide_at = 0;     // mm the tablet stands left of its seat
 by = 2;           // mm a probe moves the tablet
 E = 1500;         // MPa, for the detent

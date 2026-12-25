@@ -295,10 +295,10 @@ module clamp_bolt(a, gap = 0) translate([clamp_xy(a)[0] - clamp_bolt_at[0], dy(c
 }
 
 // ---- Back ----
-function rail_y() = [dy(rear_d), pivot2[0] + joint_w / 2];
-function rail_z() = [pivot2[1] - height_travel - cheek_r, pivot2[1] + cheek_r];    // rack zone
+function rail_y() = [dy(rear_d), pivot[0] + joint_w / 2];
+function rail_z() = [pivot[1] - height_travel - cheek_r, pivot[1] + cheek_r];    // rack zone
 function rail_top() = half_h() - shell_t - 0.3;
-function rail_cells() = let(t = rail[3], a = rail_y()[0] + rail[2], s = pivot2[0] - m5[0] / 2, e = pivot2[0] + m5[0] / 2,
+function rail_cells() = let(t = rail[3], a = rail_y()[0] + rail[2], s = pivot[0] - m5[0] / 2, e = pivot[0] + m5[0] / 2,
     m = (a + s - t) / 2) [[a, m - t / 2], [m + t / 2, s - t], [s, e], [e + t, rail_y()[1] - rail[1]]];
 // Rail from the side: its front steps back behind the hinge and the pen pocket, its foot clears the dashboard's nose.
 module rail_side(top) {
@@ -311,7 +311,7 @@ module rail_side(top) {
 }
 function ridge_w() = rack[1] / tan(overhang) + rack[2] / 2;      // half width at the root
 // Rack ridge along Y at height z on a face normal to X at x: flanks at `overhang`, flat crest, rising toward dir (+1 or -1).
-module ridge(x, dir, y, z) if (part != "fea") translate([x, y[1], z]) rotate([90, 0, 0]) linear_extrude(y[1] - y[0])
+module ridge(x, dir, y, z) if (teeth) translate([x, y[1], z]) rotate([90, 0, 0]) linear_extrude(y[1] - y[0])
     polygon([[-0.01 * dir, -ridge_w()], [dir * rack[1], -rack[2] / 2], [dir * rack[1], rack[2] / 2], [-0.01 * dir, ridge_w()]]);
 module rail() difference() {
     p = rack[0];
@@ -327,13 +327,13 @@ module rail() difference() {
             }
         }
         intersection() {
-            for (n = [-floor(cheek_r / p) : floor((height_travel + cheek_r) / p)]) ridge(rail[0] / 2, 1, span(pivot2[0], joint_w / 2), pivot2[1] - n * p);
+            for (n = [-floor(cheek_r / p) : floor((height_travel + cheek_r) / p)]) ridge(rail[0] / 2, 1, span(pivot[0], joint_w / 2), pivot[1] - n * p);
             plate_yz([0, rail[0]]) rail_side(rail_top());
         }
     }
     // Slot with a pointed top, so it prints without support.
-    plate_yz(span(0, rail[0])) let(r = m5[0] / 2, z0 = pivot2[1] - height_travel - r, z1 = pivot2[1] + r)
-        polygon([[pivot2[0] - r, z0], [pivot2[0] + r, z0], [pivot2[0] + r, z1], [pivot2[0], z1 + r / tan(overhang)], [pivot2[0] - r, z1]]);
+    plate_yz(span(0, rail[0])) let(r = m5[0] / 2, z0 = pivot[1] - height_travel - r, z1 = pivot[1] + r)
+        polygon([[pivot[0] - r, z0], [pivot[0] + r, z0], [pivot[0] + r, z1], [pivot[0], z1 + r / tan(overhang)], [pivot[0] - r, z1]]);
 }
 module back() {
     b = -half_h();

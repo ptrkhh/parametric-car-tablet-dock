@@ -6,9 +6,9 @@ Two small pieces of the new dock, to try with the real tablet, cover and adapter
 
 | File (in `build/test-pieces/`) | What | How |
 |---|---|---|
-| `usb_sample.stl` | lower right corner with the adapter's place, about 23 g | ABS, printed as it lies in the file |
+| `usb_sample.stl` | lower right corner with the adapter's place, about 28 g | ABS, printed as it lies in the file |
 | `clamp.stl` | adapter clamp, 8 g | same |
-| `left_sample.stl` | left end with the catch, 22 g | same |
+| `left_sample.stl` | left end with the catch, 24 g | same |
 | `left_sample_top.stl` | its top cover, 7 g | same |
 | `sample_panels.dxf` or `.pdf` | both acrylic panels | 2 mm glossy black acrylic, laser cut at 1:1 |
 
@@ -34,7 +34,7 @@ Two small pieces of the new dock, to try with the real tablet, cover and adapter
 | Measure the acrylic at three places | thickness | `acrylic_t` |
 | Measure the left piece's height; move the bare tablet up and down in it | mm; loose, good, tight | shrinkage, `pad_play` |
 | Hold a ruler along two edges of the bare tablet's corner | how far from the corner the curve starts | `corner_r` |
-| Push the panels into their slots | loose, good, tight; in depth or along the edges | `slot_play`, `slot_end` |
+| Push the panels into their slots | loose, good, tight; in depth or along the edges | `acrylic_t`, `slot_end` |
 | Tablet in: glass to acrylic | gap | `front_gap` |
 | Plug in the port | straight, or off by how much, which way | `port_d` |
 | Adapter's neck against the cover's edge | clear or touching | `neck_d` |

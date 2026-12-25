@@ -10,9 +10,7 @@ from test_geometry import ROOT, RenderAsserts, render_stl, scad_names, solid_cou
 
 CAD = ROOT / "cad"
 CHECKS2 = ROOT / "tests" / "cradle_checks.scad"
-# Width, thickness, length, body's middle behind the plug, neck.
-ADAPTERS = {"thinnest": [6, 4, 44, 0, 2.5], "thin": [9, 5, 44, 0, 2.5], "tee": [12.7, 7.5, 49.2, 0, 2.75],
-            "big": [17, 8, 50, 0, 2.5], "thick": [15, 15, 46, 3.5, 2.5], "long_neck": [13.5, 8, 50, 0, 6]}
+ADAPTERS = ("thinnest", "thin", "tee", "big", "thick", "long_neck")      # as in parameters.scad
 
 
 class CradleTest(RenderAsserts, unittest.TestCase):
@@ -33,7 +31,7 @@ class CradleTest(RenderAsserts, unittest.TestCase):
 
     def test_fixture_does_not_shadow_cad(self):
         cad = scad_names(CAD / "cradle.scad", CAD / "shapes.scad", CAD / "parameters.scad")
-        self.assertEqual(scad_names(CHECKS2) & cad, {"part"})       # set on purpose: no rack ridges
+        self.assertEqual(scad_names(CHECKS2) & cad, {"teeth"})
 
     def test_docked_size(self):
         # The keys stand 0.8 above the tablet, below the cover's edge.
@@ -131,7 +129,7 @@ class CradleTest(RenderAsserts, unittest.TestCase):
 
     # ---- Adapter bay and clamp ----
     def each_adapter(self, **more):
-        return [{"sizes": a, **more} for a in ADAPTERS.values()]
+        return [{"kind": a, **more} for a in ADAPTERS]
 
     def test_adapter_goes_in_from_behind(self):
         # Adapter strapped to its clamp, swept 60 straight in, tablet out; then in its seat against the docked tablet and cover.
@@ -173,7 +171,7 @@ class CradleTest(RenderAsserts, unittest.TestCase):
         self.assert_all_blocked("top_at_rail", [{"probe": p, "by": 0.4} for p in (2, 3, 4, 5)])
 
     def test_cradle_is_one_solid(self):
-        stl = render_stl(CHECKS2, check="cradle", part="cradle")[1]
+        stl = render_stl(CHECKS2, check="cradle", teeth=True)[1]
         self.assertEqual(solid_count(stl), 1)
         self.assertEqual([round(v, 2) for v in (stl_bounds(stl)[0][2], stl_bounds(stl)[1][2])], [-86.65, 84.75])
 

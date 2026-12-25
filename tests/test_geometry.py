@@ -8,8 +8,10 @@ empty-top-level diagnostic with no STL; anything else is a failure.
 import json
 import os
 import re
+import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -17,22 +19,20 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import grams  # noqa: E402
+
 DOCK = ROOT / "cad" / "dock.scad"
 CHECKS = ROOT / "tests" / "geometry_checks.scad"
 EMPTY = "Current top level object is empty."
-# Full tablet and the reduced motion sample share every retention check.
-SIZES = (False, True)
-# Yaw stage: 25 poses at 1/24 of release_yaw (0.5 degrees at the default 12), endpoints included.
-YAW_FRACTIONS = [i / 24 for i in range(25)]
-KINDS = ("essager", "cd0700")
 # Height and pitch extremes plus midpoints.
 POSES = [(hh, pp) for hh in (0, 57.5, 115) for pp in (-15, 0, 15)]
 # Foot (pitch, roll): neutral and the four corners; the other foot takes the opposite corner.
 FOOT_COMBOS = [(0, 0), (15, 15), (-15, -15), (15, -15), (-15, 15)]
 # Every printed piece, in its bed orientation: dock parts and fit/mechanism samples.
-PRINTABLE = [{"part": p} for p in ("cradle", "end_cap", "top_cover", "cover", "shoe", "bridge", "tape_foot", "motion_sample",
-                                   "surrogate", "fit_sample", "slide_sample", "fork")]
-PRINTABLE += [{"part": "insert", "connector": k} for k in ("essager", "cd0700")]
+PRINTABLE = [{"part": p} for p in ("cradle", "top_cover", "clamp", "shoe", "bridge", "tape_foot", "slide_sample", "fork")]
+# Sheet acrylic, and the tablet with its cover and pen, g; adapter and cables, g; stick-on steel weights on the shelf, g/cm3.
+ACRYLIC, DOCKED, ADAPTER, WEIGHTS = 1.19e-3, 700, 40, 4.7
 
 
 class RenderError(AssertionError):
@@ -132,6 +132,51 @@ def solid_count(stl):
     return sum(1 for v in volume.values() if v > 0)
 
 
+def volume_centroid(stl):
+    """(mm3, [x, y, z]) of a binary STL."""
+    vol, first = 0, [0, 0, 0]
+    for i in range(facet_count(stl)):
+        a, b, c = [struct.unpack_from("<3f", stl, 84 + 50 * i + 12 + 12 * k) for k in range(3)]
+        v = (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6
+        vol += v
+        first = [f + v * (p + q + r) / 4 for f, p, q, r in zip(first, a, b, c)]
+    return vol, [f / vol for f in first]
+
+
+def parameter(name):
+    """A number or list from parameters.scad."""
+    text = (ROOT / "cad" / "parameters.scad").read_text()
+    return json.loads(re.search(rf"^{name} = ([^;]*);", text, re.M).group(1))
+
+
+def sliced(part):
+    """Grams of one printed part without its supports."""
+    with tempfile.TemporaryDirectory() as tmp:
+        stl = Path(tmp) / f"{part}.stl"
+        stl.write_bytes(render_stl(DOCK, part=part)[1])
+        return grams.sliced_g(str(stl), grams.options(), [], tmp)
+
+
+def needed_weights(height, pitch):
+    """Weights on the shelf (g) that keep the rear foot from lifting: moments about the front feet's line, tablet docked."""
+    foot_y, reach = parameter("foot_y"), parameter("rear_reach")
+    parts = {"cradle": 1, "top_cover": 1, "clamp": 1, "shoe": 1, "bridge": 1, "feet": 3}
+
+    def moment(stage):
+        vol, centre = volume_centroid(render_stl(CHECKS, check="mass", stage=stage, height=height, pitch=pitch)[1])
+        mass = {"panels": vol * ACRYLIC, "tablet": DOCKED, "adapter": ADAPTER}.get(stage)
+        if mass is None:
+            mass = parts[stage] * sliced("tape_foot" if stage == "feet" else stage)
+        return mass * (foot_y - centre[1])
+    with ThreadPoolExecutor(max_workers=workers()) as pool:
+        return sum(pool.map(moment, [*parts, "panels", "tablet", "adapter"])) / reach
+
+
+def shelf_capacity():
+    x, y, z = parameter("ballast")
+    return x * y * z / 1000 * WEIGHTS
+
+
 def checks(name, variants, path=CHECKS):
     """Facet counts of one fixture rendered for each define dict, in parallel."""
     with ThreadPoolExecutor(max_workers=workers()) as pool:
@@ -171,9 +216,9 @@ class GeometryTest(RenderAsserts, unittest.TestCase):
 
     def test_fixture_does_not_shadow_cad(self):
         # The fixture includes dock.scad, so a same-named module, function or variable would
-        # silently replace the CAD definition inside every check. Only `part` is overridden.
-        cad = scad_names(DOCK, ROOT / "cad" / "shapes.scad", ROOT / "cad" / "parameters.scad")
-        self.assertEqual(scad_names(CHECKS) & cad, {"part"})
+        # silently replace the CAD definition inside every check. Only `part` and `teeth` are overridden.
+        cad = scad_names(*(ROOT / "cad" / f"{n}.scad" for n in ("dock", "cradle", "shapes", "parameters")))
+        self.assertEqual(scad_names(CHECKS) & cad, {"part", "teeth"})
 
     def test_runner_broken_fixture(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -184,105 +229,6 @@ class GeometryTest(RenderAsserts, unittest.TestCase):
         with self.assertRaises(RenderError):
             render(CHECKS, check="no_such_check")
 
-    def test_slide_then_yaw_then_pull_clearance(self):
-        variants = [{"sample": s, "stage": "slide"} for s in SIZES]
-        # Last step: the dock's tablet pulls out sideways; the short motion sample has no top cover and lifts.
-        variants += [{"sample": False, "stage": "pull"}, {"sample": True, "stage": "lift"}]
-        variants += [{"sample": s, "stage": "yaw", "fraction": f} for s in SIZES for f in YAW_FRACTIONS]
-        self.assert_all_empty("slide_then_yaw_then_pull_clearance", variants)
-
-    def test_pull_without_enough_yaw_collides(self):
-        # Negative control: the last-step fixtures must detect the right hooks (pull) and the left
-        # roof (lift) when the yaw is too small, so an empty or misplaced cradle cannot pass.
-        variants = [{"sample": False, "stage": "pull", "release_yaw": 0.5},
-                    {"sample": True, "stage": "lift", "release_yaw": 0.5}]
-        self.assert_all_blocked("slide_then_yaw_then_pull_clearance", variants)
-
-    def test_released_lift_is_blocked(self):
-        # Closed top: after the slide and the yaw the tablet meets the top cover if lifted.
-        self.assert_all_blocked("released_lift_is_blocked", [{}])
-
-    def test_top_cover_fit(self):
-        variants = [{"probe": 0, "kind": k} for k in KINDS]
-        variants += [{"probe": p, "fraction": f / 4} for p in (1, 2) for f in range(5)]
-        self.assert_all_empty("top_cover_fit", variants)
-
-    def test_top_cover_held(self):
-        # No screws: the left wall's pocket, the right roof, the rear rail and the end cap hold it.
-        self.assert_all_blocked("top_cover_held", [{"probe": p} for p in range(6)])
-        # Negative control: with the end cap off (not in the cradle), its right end lifts free.
-        self.assert_all_empty("top_cover_fit", [{"probe": 1, "fraction": 1}])
-
-    def test_connected_yaw_is_blocked(self):
-        # 0, 50 and 100 % of plug_engagement: yaw must stay blocked until the plug is out.
-        variants = [{"sample": s, "fraction": f} for s in SIZES for f in (0, 0.5, 1)]
-        self.assert_all_blocked("connected_yaw_is_blocked", variants)
-
-    def test_connected_lift_is_blocked(self):
-        # At 0, 50 and 100 % of plug_engagement: no lift, and no 1-degree roll about the left end.
-        variants = [{"sample": s, "fraction": f, "probe": p} for s in SIZES for f in (0, 0.5, 1) for p in (0, 1)]
-        self.assert_all_blocked("connected_lift_is_blocked", variants)
-
-    def test_docked_lift_is_blocked(self):
-        variants = [{"sample": s, "side": side} for s in SIZES for side in ("left", "right")]
-        self.assert_all_blocked("docked_lift_is_blocked", variants)
-
-    def test_docked_left_edge_outward_is_blocked(self):
-        self.assert_all_blocked("docked_left_edge_outward_is_blocked", [{"sample": s} for s in SIZES])
-
-    def test_detent_engages_docked_tablet(self):
-        self.assert_all_blocked("detent_engages_docked_tablet", [{"sample": s} for s in SIZES])
-
-    def test_invalid_mechanism_parameters_rejected(self):
-        cases = [
-            ("release_travel must exceed plug_engagement + clearance", {"release_travel": 6.4}),
-            ("clearance must be positive", {"clearance": 0}),
-            ("yaw_relief must exceed release_yaw", {"yaw_relief": 12}),
-            ("detent needs 0 < preload < rise < corner_r", {"detent_preload": 0}),
-            ("detent needs 0 < preload < rise < corner_r", {"detent_preload": 1.5}),
-            ("insert_clearance must be in (0, 1]", {"insert_clearance": 0}),
-            ("insert_clearance must be in (0, 1]", {"insert_clearance": -0.2}),
-            ("insert wall between tablet and connector body too thin", {"connector_gap": 1.2}),
-        ]
-        for message, defines in cases:
-            with self.subTest(**defines):
-                self.assert_rejected(message, **defines)
-
-    def test_both_insert_interfaces_match(self):
-        self.assert_all_empty("both_insert_interfaces_match", [{"kind": k} for k in KINDS])
-
-    def test_connector_body_captured(self):
-        variants = [{"kind": k, "probe": p} for k in KINDS for p in range(6)]
-        self.assert_all_blocked("connector_body_captured", variants)
-
-    def test_essager_body_held_in_z(self):
-        self.assert_all_blocked("connector_body_held_in_z", [{"kind": "essager", "probe": p} for p in (0, 1)])
-
-    @unittest.expectedFailure
-    def test_cd0700_body_held_in_z(self):
-        # OPEN GATE (docs/validation.md): the CD0700 outlets are sized for the placeholder
-        # downstream plug bodies, which exceed its end faces, so only the plug shell holds the
-        # body along Z. Remove expectedFailure once measured plugs allow end ledges.
-        self.assert_all_blocked("connector_body_held_in_z", [{"kind": "cd0700", "probe": p} for p in (0, 1)])
-
-    def test_connector_clear_before_yaw(self):
-        variants = [{"kind": k, "stage": s} for k in KINDS for s in ("slide", "pull")]
-        variants += [{"kind": k, "stage": "yaw", "fraction": i / 12} for k in KINDS for i in range(13)]
-        self.assert_all_empty("connector_clear_before_yaw", variants)
-
-    def test_cable_outlets_open(self):
-        self.assert_all_empty("cable_outlets_open", [{"kind": k} for k in KINDS])
-
-    def test_device_feature_clearances(self):
-        self.assertGreater(render(CHECKS, check="feature_witnesses_present"), 0)
-        self.assert_all_empty("device_feature_clearances", [{"kind": k} for k in KINDS])
-
-    def test_connector_parts_export(self):
-        for defines in ({"part": "insert", "connector": "essager"}, {"part": "insert", "connector": "cd0700"},
-                        {"part": "cover"}, {"part": "fit_sample"}):
-            with self.subTest(**defines):
-                self.assertGreater(render(DOCK, **defines), 0)
-
     def test_height_and_pitch_limits(self):
         cases = [("height_mm out of range", {"height_mm": -1}), ("height_mm out of range", {"height_mm": 117.5}),
                  ("height_mm must be a multiple of the rack pitch", {"height_mm": 3}),
@@ -292,12 +238,12 @@ class GeometryTest(RenderAsserts, unittest.TestCase):
             with self.subTest(**defines):
                 self.assert_rejected(message, **defines)
         # Every index from -15 to +15 meshes with axial play; 1 degree off an index locks.
-        self.assert_all_empty("pitch_teeth_lock", [{"height": hh, "pitch": pp} for hh in (0, 115)
+        self.assert_all_empty("pitch_teeth_lock", [{"height": hh, "pitch": pp, "teeth": True} for hh in (0, 115)
                                                    for pp in range(-15, 16, 5)])
-        self.assert_all_blocked("pitch_teeth_lock", [{"pitch": pp + d} for pp in (-15, 0, 15) for d in (-1, 1)])
+        self.assert_all_blocked("pitch_teeth_lock", [{"pitch": pp + d, "teeth": True} for pp in (-15, 0, 15) for d in (-1, 1)])
         # Every 2.5 mm height index meshes; half a pitch off, the shoe's ridges meet the rail's.
-        self.assert_all_empty("height_rack_lock", [{"height": hh, "pitch": pp} for hh in (0, 2.5, 57.5, 115) for pp in (-15, 15)])
-        self.assert_all_blocked("height_rack_lock", [{"height": hh} for hh in (1.25, 58.75, 113.75)])
+        self.assert_all_empty("height_rack_lock", [{"height": hh, "pitch": pp, "teeth": True} for hh in (0, 2.5, 57.5, 115) for pp in (-15, 15)])
+        self.assert_all_blocked("height_rack_lock", [{"height": hh, "teeth": True} for hh in (1.25, 58.75, 113.75)])
 
     def test_rack_engagement(self):
         # The rail's rack side backs both ends of the shoe at zero and full height.
@@ -311,44 +257,36 @@ class GeometryTest(RenderAsserts, unittest.TestCase):
         self.assert_all_empty("tablet_below_pads", [{"pitch": 15, "tablet_bottom_z": -14}])
 
     def test_dashboard_nose_keepout(self):
-        variants = [{"height": hh, "pitch": pp, "kind": "cd0700"} for hh, pp in POSES]
+        variants = [{"height": hh, "pitch": pp, "kind": "tee"} for hh, pp in POSES]
         self.assert_all_empty("dashboard_nose_keepout", variants)
-        # Negative control: feet 8 mm further forward put the swept cradle into the keep-out.
-        self.assert_all_blocked("dashboard_nose_keepout", [{"pitch": -15, "kind": "cd0700", "foot_y": 114}])
+        # Negative control: feet further forward put the swept cradle into the keep-out.
+        self.assert_all_blocked("dashboard_nose_keepout", [{"pitch": -15, "foot_y": 110}])
 
     def test_mechanism_hidden_front(self):
-        # Occupant view at the lowest height: fork, shoe and base hide behind the tablet and housing.
+        # Occupant view at the lowest height: fork, shoe and base hide behind the tablet and the front.
         self.assert_all_empty("mechanism_hidden_front", [{"pitch": pp} for pp in (-15, 0, 15)])
-        # Negative controls: at full height the base shows below the housing; a pivot 24 mm
+        # Negative controls: at full height the base shows below the front; a pivot 24 mm
         # higher puts the fork above the tablet's top edge.
-        self.assert_all_blocked("mechanism_hidden_front", [{"height": 115}, {"pivot": [28.5, 80]}])
+        self.assert_all_blocked("mechanism_hidden_front", [{"height": 115}, {"pivot": [37.5, 80]}])
 
-    def test_housing_fit(self):
-        self.assert_all_empty("housing_fit", [{"kind": k} for k in KINDS])
+    def test_support_clear_of_dock_and_tablet(self):
+        base = [{"height": hh, "pitch": pp} for hh, pp in POSES]
+        variants = [dict(v, stage=s) for v in base for s in ("slide", "pull", "parts", "camera")]
+        variants += [dict(v, stage="swing", fraction=i / 4) for v in base for i in range(5)]
+        self.assert_all_empty("support_clear", variants)
 
-    def test_snaps_hold(self):
-        # No screws on the end cap, cover or insert: each must be stopped by its tongues.
-        variants = [{"probe": p} for p in range(4)] + [{"probe": p, "kind": k} for p in (4, 5) for k in KINDS]
-        self.assert_all_blocked("snaps_hold", variants)
-        # Negative control: without barbs the end cap and the cover pull straight off.
-        self.assert_all_empty("snaps_hold", [{"probe": p, "snap": [1.8, 5, 0, 0.3]} for p in (0, 2)])
+    def test_cables_at_extremes(self):
+        # Plugs 24 long with a 12 bend at both ends, then the way to the base: past clamp, struts and clip, clear of the support.
+        self.assert_all_empty("cables_at_extremes", [{"height": h, "pitch": p, "kind": k} for h, p in POSES for k in ("tee", "big")])
 
-    def test_snaps_go_in(self):
-        # Every clipped part reaches its seat along one straight push, with the cables plugged in.
-        plain = {"snap": [1.8, 5, 0, 0.3]}
-        variants = [dict(plain, probe=p, fraction=f / 5, kind=k) for p in (0, 1) for f in range(1, 6) for k in KINDS]
-        self.assert_all_empty("snaps_go_in", variants)
-        # Negative control: with barbs the rigid shapes do not pass, so the path is really swept.
-        self.assert_all_blocked("snaps_go_in", [{"probe": p, "fraction": 0.2} for p in (0, 1)])
-
-    def test_support_and_cable_clearance_at_extremes(self):
-        base = [{"height": hh, "pitch": pp, "kind": "cd0700"} for hh, pp in POSES]
-        variants = [dict(v, stage=s) for v in base for s in ("slide", "pull", "parts", "cables", "camera")]
-        variants += [dict(v, stage="yaw", fraction=i / 6) for v in base for i in range(7)]
-        self.assert_all_empty("support_and_cable_clearance_at_extremes", variants)
+    def test_weights_balance_the_dock(self):
+        # Without the rear support, at the pose that leans out most.
+        if not shutil.which(grams.SLICER):
+            self.skipTest("no slicer")
+        self.assertLessEqual(needed_weights(height=115, pitch=-15), shelf_capacity())
 
     def test_support_fasteners_clear(self):
-        variants = [{"height": hh, "pitch": pp, "kind": "cd0700"} for hh, pp in POSES]
+        variants = [{"height": hh, "pitch": pp} for hh, pp in POSES]
         self.assert_all_empty("support_fasteners_clear", variants)
         self.assert_all_empty("support_fasteners_bearing", [{"height": hh} for hh in (0, 115)])
         # One bolt size: a 10 mm cheek makes the fork wider than an M5 x 35 reaches.
@@ -386,13 +324,13 @@ class GeometryTest(RenderAsserts, unittest.TestCase):
         self.assert_rejected("rear_reach too short", rear_reach=80)
 
     def test_base_clears_removal_envelope(self):
-        base = [{"height": hh, "pitch": pp, "kind": "cd0700"} for hh, pp in POSES]
+        base = [{"height": hh, "pitch": pp} for hh, pp in POSES]
         variants = [dict(v, stage=s) for v in base for s in ("slide", "pull")]
-        variants += [dict(v, stage="yaw", fraction=i / 3) for v in base for i in range(4)]
+        variants += [dict(v, stage="swing", fraction=i / 3) for v in base for i in range(4)]
         # Height only lifts the cradle away from the base, so parts are checked at height 0.
-        variants += [{"height": 0, "pitch": pp, "kind": "cd0700", "stage": "parts", "fpitch": p, "froll": r}
-                     for pp in (-15, 0, 15) for p, r in FOOT_COMBOS]
-        self.assert_all_empty("base_clears_removal_envelope", variants)
+        variants += [{"height": 0, "pitch": pp, "kind": k, "stage": "parts", "fpitch": p, "froll": r}
+                     for pp in (-15, 0, 15) for (p, r), k in zip(FOOT_COMBOS, ("tee", "big", "thick", "thinnest", "long_neck"))]
+        self.assert_all_empty("base_clear", variants)
 
     def test_base_parts_export(self):
         for name in ("bridge", "tape_foot"):
@@ -410,13 +348,9 @@ class GeometryTest(RenderAsserts, unittest.TestCase):
                 self.assertEqual(solid_count(stl), 1, "not one connected solid")
                 lo, hi = stl_bounds(stl)
                 self.assertAlmostEqual(lo[2], 0, places=2, msg="not on the bed")
-                if defines["part"] == "surrogate":
-                    sizes = sorted(round(b - a, 2) for a, b in zip(lo, hi))
-                    self.assertEqual(sizes, [6.3, 60, 100])
 
     def test_declared_build_volume(self):
-        text = (ROOT / "cad" / "parameters.scad").read_text()
-        volume = [float(v) for v in re.search(r"^build_volume = \[([^\]]*)\]", text, re.M).group(1).split(",")]
+        volume = parameter("build_volume")
         if min(volume) <= 0:
             self.skipTest("print service build volume unknown: part fit UNVERIFIED")
         for defines, (count, stl, log) in self.printable_exports():
@@ -426,11 +360,6 @@ class GeometryTest(RenderAsserts, unittest.TestCase):
                 # The part may turn 90 degrees on the bed; its height is fixed by the orientation.
                 fits_xy = all(s <= v for s, v in zip(sorted(size[:2]), sorted(volume[:2])))
                 self.assertTrue(fits_xy and size[2] <= volume[2])
-
-    def test_motion_sample_exports(self):
-        for name in ("cradle", "motion_sample", "surrogate"):
-            with self.subTest(part=name):
-                self.assertGreater(render(DOCK, part=name), 0)
 
     def test_reference_compiles(self):
         self.assertGreater(render(DOCK, part="reference"), 0)
@@ -445,8 +374,8 @@ class GeometryTest(RenderAsserts, unittest.TestCase):
     def test_unknown_part_rejected(self):
         self.assert_rejected("unknown part", part="cradel")
 
-    def test_unknown_connector_rejected(self):
-        self.assert_rejected("unknown connector", connector="usb-a")
+    def test_unknown_adapter_rejected(self):
+        self.assert_rejected("unknown adapter", adapter_kind="usb-a")
 
 
 if __name__ == "__main__":

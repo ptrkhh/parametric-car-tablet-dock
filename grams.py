@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Sliced filament weight of STLs, split into model and support material.
 
-    python3 grams.py [--infill 15] [--perimeters 2] a.stl [b.stl ...]
+    python3 grams.py [--infill 15] [--perimeters 4] a.stl [b.stl ...]
 
 Runs a real slicer headless (PrusaSlicer CLI) twice per STL, without and with supports, and
 reads `total filament used [g]` from the G-code; support g = difference. Settings: 0.4 mm
-nozzle, 0.2 mm layers, 2 perimeters, 4 top / 4 bottom solid layers, 15 % gyroid infill,
+nozzle, 0.2 mm layers, 4 perimeters, 4 top / 4 bottom solid layers, 15 % gyroid infill,
 supports wherever an overhang passes 45 deg (bridges unsupported; --plate-only: from the bed only), ABS 1.04 g/cm3, 1.75 mm filament, no
 skirt/brim, STL orientation kept, bed 350 x 350 x 300 mm. "solid" = STL volume x density.
 
@@ -55,18 +55,22 @@ def sliced_g(stl, opts, supports, tmp):
         return float(re.search(r"^; total filament used \[g\] = ([\d.]+)", f.read(), re.M).group(1))
 
 
+def options(infill=15, perimeters=4):
+    return [f"--{k}={v}" for k, v in SETTINGS.items()] + [
+        f"--fill-density={infill}%", f"--perimeters={perimeters}",
+        "--fill-pattern=" + ("rectilinear" if infill >= 100 else "gyroid")]  # gyroid is rejected at 100 %
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("stl", nargs="+")
     ap.add_argument("--infill", type=float, default=15, help="percent (default 15)")
-    ap.add_argument("--perimeters", type=int, default=2)
+    ap.add_argument("--perimeters", type=int, default=4)
     ap.add_argument("--plate-only", action="store_true", help="supports from the build plate only, none standing on the part")
     a = ap.parse_args()
     if not shutil.which(SLICER):
         sys.exit(f"slicer not found: {SLICER}; set SLICER (see docstring)")
-    opts = [f"--{k}={v}" for k, v in SETTINGS.items()] + [
-        f"--fill-density={a.infill}%", f"--perimeters={a.perimeters}",
-        "--fill-pattern=" + ("rectilinear" if a.infill >= 100 else "gyroid")]  # gyroid is rejected at 100 %
+    opts = options(a.infill, a.perimeters)
     print(f"{'stl':<28}{'solid g':>10}{'model g':>10}{'support g':>11}")
     with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(2) as ex:
         for stl in a.stl:

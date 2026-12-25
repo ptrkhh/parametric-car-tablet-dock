@@ -1,4 +1,4 @@
-"""Regenerate build/prototype/: every printable STL, the clearance variants, previews and manifest.json.
+"""Regenerate build/prototype/: every printable STL, the acrylic panels (DXF for the laser, PDF at 1:1), previews and manifest.json.
 
 Run from the repository root with `python3 export.py` (WSL; previews need xvfb-run).
 Each STL must render without diagnostics, form one connected solid and rest on Z=0,
@@ -6,7 +6,6 @@ the same gates as test_all_printable_parts_export. build/ is git-ignored.
 """
 import hashlib
 import json
-import re
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -15,18 +14,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tests"))
-from test_geometry import DOCK, KINDS, PRINTABLE, render_stl, solid_count, stl_bounds, workers  # noqa: E402
+from test_geometry import DOCK, PRINTABLE, parameter, render_stl, solid_count, stl_bounds, workers  # noqa: E402
 
 OUT = ROOT / "build" / "prototype"
-GAPS = (0.3, 0.5, 0.7)  # fit variants named in docs/validation.md
-SOURCES = ["README.md", "cad/dock.scad", "cad/parameters.scad", "tests/geometry_checks.scad",
-           "tests/test_geometry.py", "docs/measurements.md", "docs/validation.md", "grams.py", "fea.py", "fea_dock.py"]
+PIECES = ROOT / "cad" / "pieces.scad"
+SOURCES = ["README.md", *(f"cad/{n}.scad" for n in ("dock", "cradle", "pieces", "shapes", "parameters")), "tests/geometry_checks.scad", "tests/cradle_checks.scad",
+           "tests/test_geometry.py", "tests/test_cradle.py", "docs/measurements.md", "docs/validation.md", "docs/test-pieces.md", "grams.py", "fea.py", "fea_dock.py"]
 # name, OpenSCAD eye and centre, overrides. Orthographic, so only the direction matters.
 VIEWS = [
     ("assembly-front", "0,-550,160,0,25,130", {}),
     ("assembly-rear", "400,500,330,0,25,145", {}),
-    ("release", "380,-500,300,0,40,130", {"slide_mm": 8, "release_yaw_deg": 12}),
-    ("release-top", "0,0,650,0,30,100", {"slide_mm": 8, "release_yaw_deg": 12}),
+    ("release", "380,-500,300,0,40,130", {"slide_mm": 23, "release_yaw_deg": 8}),
+    ("release-top", "0,0,650,0,30,100", {"slide_mm": 23, "release_yaw_deg": 8}),
     ("high-pitch-up", "350,-500,300,0,65,160", {"height_mm": 115, "pitch_deg": 15}),
     ("high-pitch-down", "350,-500,300,0,65,160", {"height_mm": 115, "pitch_deg": -15}),
     ("low-pitch-down", "350,-500,300,0,40,40", {"pitch_deg": -15}),
@@ -34,18 +33,8 @@ VIEWS = [
 ]
 
 
-def jobs():
-    for d in PRINTABLE:
-        yield d["part"] + ("-" + d["connector"] if "connector" in d else ""), d
-    for g in GAPS:
-        for kind in KINDS:
-            yield f"insert-{kind}-{g}", {"part": "insert", "connector": kind, "insert_clearance": g}
-        yield f"cover-{g}", {"part": "cover", "insert_clearance": g}
-        yield f"motion_sample-{g}", {"part": "motion_sample", "clearance": g}
-
-
-def build(job):
-    name, defines = job
+def build(defines):
+    name = defines["part"]
     count, stl, log = render_stl(DOCK, **defines)
     assert count and stl, f"{name}: empty render"
     lo, hi = stl_bounds(stl)
@@ -54,6 +43,13 @@ def build(job):
     (OUT / f"{name}.stl").write_bytes(stl)
     return {"file": f"{name}.stl", "overrides": defines, "sha256": hashlib.sha256(stl).hexdigest(),
             "bounds_mm": [lo, hi], "size_mm": [round(b - a, 3) for a, b in zip(lo, hi)]}
+
+
+def panels(kind):
+    path = OUT / f"panels.{kind}"
+    run = subprocess.run(["openscad", "--hardwarnings", "-D", 'piece="panels"', "-o", str(path), str(PIECES)], capture_output=True, text=True)
+    assert run.returncode == 0 and "WARNING" not in run.stderr, run.stderr
+    return {"file": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
 def view(name, camera, defines):
@@ -72,12 +68,12 @@ def view(name, camera, defines):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=workers()) as pool:
-        stls = list(pool.map(build, list(jobs())))
+        stls = list(pool.map(build, PRINTABLE))
+        pngs = list(pool.map(lambda v: view(*v), VIEWS))
     for a in stls:
-        print(a["file"], a["size_mm"], flush=True)
-    pngs = [view(*v) for v in VIEWS]
-    volume = [float(v) for v in re.search(r"^build_volume = \[([^\]]*)\]", (ROOT / "cad/parameters.scad").read_text(), re.M)
-              .group(1).split(",")]
+        print(a["file"], a["size_mm"])
+    sheets = [panels(k) for k in ("dxf", "pdf")]
+    volume = parameter("build_volume")
     git = lambda *a: subprocess.check_output(["git", *a], cwd=ROOT, text=True).strip()
     cad = subprocess.run(["openscad", "--version"], capture_output=True, text=True)
     manifest = {
@@ -90,10 +86,10 @@ def main():
         "defaults": "cad/parameters.scad",
         "build_volume_mm": volume if min(volume) > 0 else None,
         "source_hashes": {n: hashlib.sha256((ROOT / n).read_bytes()).hexdigest() for n in SOURCES},
-        "artifacts": stls + pngs,
+        "artifacts": stls + sheets + pngs,
     }
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    print(f"Exported {len(stls)} STLs and {len(pngs)} views to {OUT.relative_to(ROOT)}.")
+    print(f"Exported {len(stls)} STLs, the panels and {len(pngs)} views to {OUT.relative_to(ROOT)}.")
 
 
 if __name__ == "__main__":
