@@ -20,16 +20,18 @@ OUT = ROOT / "build" / "prototype"
 PIECES = ROOT / "cad" / "pieces.scad"
 SOURCES = ["README.md", *(f"cad/{n}.scad" for n in ("dock", "cradle", "pieces", "shapes", "parameters")), "tests/geometry_checks.scad", "tests/cradle_checks.scad",
            "tests/test_geometry.py", "tests/test_cradle.py", "docs/measurements.md", "docs/validation.md", "docs/test-pieces.md", "grams.py", "fea.py", "fea_dock.py"]
-# name, OpenSCAD eye and centre, overrides. Orthographic, so only the direction matters.
+# name, OpenSCAD eye and centre, overrides. docs/images/ holds copies of these.
 VIEWS = [
-    ("assembly-front", "0,-550,160,0,25,130", {}),
-    ("assembly-rear", "400,500,330,0,25,145", {}),
-    ("release", "380,-500,300,0,40,130", {"slide_mm": 23, "release_yaw_deg": 8}),
-    ("release-top", "0,0,650,0,30,100", {"slide_mm": 23, "release_yaw_deg": 8}),
-    ("high-pitch-up", "350,-500,300,0,65,160", {"height_mm": 115, "pitch_deg": 15}),
-    ("high-pitch-down", "350,-500,300,0,65,160", {"height_mm": 115, "pitch_deg": -15}),
-    ("low-pitch-down", "350,-500,300,0,40,40", {"pitch_deg": -15}),
-    ("feet-angles", "380,500,290,0,65,130", {"foot_roll": [15, -15, 15], "foot_pitch": [-15, 15, -15]}),
+    ("front", "0,-700,60,0,0,0", {}),
+    ("iso", "330,-560,400,20,50,10", {}),
+    ("rear", "460,640,520,0,85,5", {}),
+    ("adapter", "300,300,170,95,10,-20", {}),
+    ("low-down", "600,-190,110,0,115,0", {"pitch_deg": -15}),
+    ("high-up", "820,-260,190,0,115,85", {"height_mm": 115, "pitch_deg": 15}),
+    ("removal-1", "260,-600,430,20,50,25", {"slide_mm": 23}),
+    ("removal-2", "260,-600,430,20,50,25", {"slide_mm": 23, "release_yaw_deg": 8}),
+    ("removal-3", "300,-680,480,60,40,10", {"slide_mm": 23, "release_yaw_deg": 8, "pull_mm": 150}),
+    ("feet-angles", "560,780,330,0,95,5", {"foot_roll": [15, -15, 15], "foot_pitch": [-15, 15, -15]}),
 ]
 
 
@@ -55,7 +57,7 @@ def panels(kind):
 def view(name, camera, defines):
     path = OUT / f"{name}.png"
     cmd = ["xvfb-run", "-a", "openscad", "--hardwarnings", "-o", str(path), f"--camera={camera}",
-           "--projection=o", "--viewall", "--autocenter", "--imgsize=1200,850"]
+           "--projection=o", "--imgsize=1200,850"]
     for key, value in defines.items():
         cmd += ["-D", f"{key}={json.dumps(value)}"]
     run = subprocess.run(cmd + [str(DOCK)], capture_output=True, text=True, timeout=300)

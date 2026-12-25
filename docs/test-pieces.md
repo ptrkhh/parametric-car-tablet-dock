@@ -6,7 +6,7 @@ Two small pieces of the new dock, to try with the real tablet, cover and adapter
 
 | File (in `build/test-pieces/`) | What | How |
 |---|---|---|
-| `usb_sample.stl` | lower right corner with the adapter's place, about 28 g | ABS, printed as it lies in the file |
+| `usb_sample.stl` | lower right corner with the adapter's place, about 29 g | ABS, printed as it lies in the file |
 | `clamp.stl` | adapter clamp, 8 g | same |
 | `left_sample.stl` | left end with the catch, 24 g | same |
 | `left_sample_top.stl` | its top cover, 7 g | same |
