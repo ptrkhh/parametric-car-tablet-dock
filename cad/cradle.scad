@@ -261,9 +261,9 @@ module bay(skin) {
             dbox(x, d, [z, clamp_z[0]]);
             // Thicker side wall where the shelf ends on it.
             plate_xz([dy(d[0] - 4), dy(d[1] + 2)]) let(s = side_x(), t = 1.5) polygon([[s + 0.5, z - 12], [s, z - 12], [s - t, z - 12 + t / tan(overhang)], [s - t, clamp_z[0] + 15], [s + 0.5, clamp_z[0] + 15]]);
-            // The nut slides between the ribs, which keep it from turning.
-            for (y = [[d[0], d[0] + clamp_shelf[2]], [d[1] - clamp_shelf[2], d[1]]]) plate_xz([dy(y[0]), dy(y[1])])
-                polygon([[x[0], z + 0.1], [x[1], z + 0.1], [x[1], z - 2 - (x[1] - x[0]) / tan(overhang)], [x[0], z - 2]]);
+            // The nut slides between the ribs, which keep it from turning; above it they leave room for a washer.
+            for (y = [[d[0], clamp_bolt_at[1] - m5[1] / 2], [clamp_bolt_at[1] + m5[1] / 2, d[1]]]) plate_xz([dy(y[0]), dy(y[1])])
+                polygon([[x[0], z + 0.1], [x[1], z + 0.1], [x[1], z - 2 - (x[1] - x[0]) / tan(overhang)], [x[0] + 4 * tan(overhang), z - 6], [x[0], z - 6]]);
         }
         dbox([bolt_x()[0] - r, bolt_x()[1] + r], span(clamp_bolt_at[1], m5[0] / 2), [z + skin, clamp_z[0] + 1]);
         dbox([x[0] - 1, bolt_x()[1] + washer5[0] / 2 + 0.3], span(clamp_bolt_at[1], washer5[0] / 2 + 0.2), [z - washer5[1] - 0.3, z]);   // washer above the nut
@@ -346,22 +346,25 @@ module back() {
     }
     // The upright grows toward the rail: a beam for the weight on the pads at both ends.
     wedge([rear_d, rear_d + rear_t], [[-121, b + upright_h[1]], [-121, b], [100, b], [100, b + upright_h[2]], [0, b + upright_h[0]]]);
-    for (x = plate_ribs[0]) let(e = plate_edge(x) - 1)
-        plate_yz([x, x + plate_ribs[1]]) polygon([[dy(rear_d + 1), b], [dy(e), b], [dy(e), b + floor_plate[0] + plate_ribs[3]], [dy(rear_d + rear_t), b + plate_ribs[2]], [dy(rear_d + 1), b + plate_ribs[2]]]);
+    for (s = [-80, 80]) {
+        dbox(span(s, 20), [20, support_edge[0]], [b, b + floor_plate[0]]);
+        dbox(span(s, 20), [support_edge[0] - support_edge[2], support_edge[0]], [b, b + support_edge[1]]);
+    }
+    for (x = plate_ribs[0]) let(e = support_edge[0] - 0.1)
+        plate_yz([x, x + plate_ribs[1]]) polygon([[dy(rear_d + 1), b], [dy(e), b], [dy(e), b + support_edge[1]], [dy(rear_d + rear_t), b + plate_ribs[2]], [dy(rear_d + 1), b + plate_ribs[2]]]);
     strut();
     cable_clip();
 }
 // Two struts from the floor to the free end of the clamp's shelf, which would otherwise swing the side wall when the
 // plug is pulled. One stands in front of the way in for washer and nut, one behind it; a rib ties their feet to the upright.
 function strut_d() = let(r = washer5[0] / 2 + 0.2, d = clamp_bolt_at[1], t = clamp_shelf[2]) [[d - r - t, d - r], [d + clamp_shelf[1] / 2 - t, d + clamp_shelf[1] / 2]];
-function plate_edge(x) = floor_plate[1] + (floor_plate[2] - floor_plate[1]) * (abs(x) - 2 * rail[0]) / (150 - 2 * rail[0]);      // floor plate's rear edge, depth
 module strut() {
     b = -half_h();
     x = bolt_x()[0] - m5[0] / 2 - 1.8;     // just past the shelf's free end
     z = clamp_z[0];
     k = bay_strut;
     for (d = strut_d()) plate_xz([dy(d[0]), dy(d[1])]) polygon([[k[0], b], [k[0] + k[1], b], [x, z - 9], [x, z], [x - k[1], z]]);
-    box([k[0] + 3, k[0] + 3 + k[2]], [dy(rear_d + 1), dy(plate_edge(k[0]) - 1)], [b, b + 12]);
+    box([k[0] + 3, k[0] + 3 + k[2]], [dy(rear_d + 1), dy(support_edge[0] - 0.1)], [b, b + 12]);
 }
 // Open clip for a cable that comes along the floor plate and leaves toward the base beside the fork.
 module cable_clip() {

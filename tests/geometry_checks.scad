@@ -60,16 +60,12 @@ cheek_b = shoe_out + 2 * (k_teeth * teeth_r[1] + 0.4) + teeth_play;     // +X ch
 pitch_bolt = [-(rail[0] / 2 + teeth_play + cheek_t[0]), cheek_b + cheek_t[1], 35];
 // A hex rod (the nut) has a flat toward +Z, as the nut pockets do.
 module rod_x(x0, x1, d, fn = 32) translate([x0, 0, 0]) rotate([0, 90, 0]) rotate([0, 0, fn == 6 ? 30 : 0]) cylinder(d = d, h = x1 - x0, $fn = fn);
-module bolt_clear(b, short = false) {
+module bolt_clear(b) {
     wt = washer5[1];
     rod_x(b[0] - wt, b[0] - wt + b[2], 5);                                  // shank
     rod_x(b[0] - wt - collision_eps, b[0] - collision_eps, washer5[0]);         // washer
     rod_x(b[0] - wt - m5[4], b[0] - wt - collision_eps, m5[3]);             // head
-    if (!short) rod_x(b[0] - wt - m5[4] - 60, b[0] - wt - m5[4], m5[3]);     // hex key and hand
-    else {      // the key's short arm (29 on common 4 mm keys) in the head, its long arm (74) swung 60 degrees and more: one flat of the hexagon
-        rod_x(b[0] - wt - m5[4] - 32, b[0] - wt - m5[4], m5[3]);
-        translate([b[0] - wt - m5[4] - 32, 0, 0]) rotate([0, 90, 0]) linear_extrude(8) polygon([[0, 0], for (a = [-35 : 5 : 35]) [-80 * cos(a), 80 * sin(a)]]);
-    }
+    rod_x(b[0] - wt - m5[4] - 60, b[0] - wt - m5[4], m5[3]);                // hex key and hand
     rod_x(b[1] - m5[2] + collision_eps, b[1] - m5[2] + 4, 8 / cos(30), 6);  // 8 AF × 4 nut on the pocket floor
 }
 // Rings that must lie wholly inside material: under the washer and under the nut.
@@ -90,13 +86,10 @@ foot_side = 1;    // -1 left, +1 right, 0 rear
 fpitch = 0;       // foot angle about X for the foot under test
 froll = 0;        // foot angle about Y for the foot under test
 function rot_y(a) = [[cos(a), 0, sin(a), 0], [0, 1, 0, 0], [-sin(a), 0, cos(a), 0], [0, 0, 0, 1]];
-// Hub and tail from the parameters, independently of the CAD's functions.
+// Hub from the parameters, independently of the CAD's functions.
 hub = [-(rail[0] / 2 + teeth_play + cheek_t[2]), cheek_b + cheek_t[2]];
-tail_end = foot_y + rear_reach + ballast[1] / 2 + shelf[1];
-function tail_width(y) = let(w0 = hub[1] - hub[0]) w0 + (tube[1] - w0) * (y - fork_foot[1]) / (tail_end - fork_foot[1]);
-function foot_x(s) = s == 0 ? (hub[0] + hub[1]) / 2 + tail_width(foot_y + rear_reach - pad[1] / 2) / 2 + 5 + pad[0] / 2
-    : s * foot_spacing / 2;
-function foot_at_y(s) = s == 0 ? foot_y + rear_reach : foot_y;
+function foot_x(s) = s == 0 ? (hub[0] + hub[1]) / 2 : s * foot_spacing / 2;
+function foot_at_y(s) = s == 0 ? foot_y + rear_reach + rear_foot : foot_y;
 function hand(s) = s < 0 ? -1 : 1;                 // which side the socket's clamp bar is on
 function fi(s) = s < 0 ? 0 : s > 0 ? 1 : 2;        // index into [left, right, rear]
 // Pad frame (pad bottom centre at the origin) to installed: roll, then pitch, about the ball centre.
@@ -110,24 +103,28 @@ module pad_outline() offset(r = pad_r) square([pad[0] - 2 * pad_r, pad[1] - 2 * 
 module contact_film(s, p, r, z = -0.3) multmatrix(pad_m(s, p, r)) translate([0, 0, z])
     linear_extrude(0.25) offset(delta = -0.2) pad_outline();
 // Feet at test angles: the foot under test gets (fpitch, froll), the others the opposite corner.
-function test_pitch() = [for (s = [-1, 1, 0]) s == foot_side ? fpitch : -fpitch];
-function test_roll() = [for (s = [-1, 1, 0]) s == foot_side ? froll : -froll];
+// The rear foot takes the same direction at 15 degrees in all, not on each axis.
+function both(s) = s == 0 ? 15 / max(15, norm([fpitch, froll])) : 1;
+function test_pitch() = [for (s = [-1, 1, 0]) both(s) * (s == foot_side ? fpitch : -fpitch)];
+function test_roll() = [for (s = [-1, 1, 0]) both(s) * (s == foot_side ? froll : -froll)];
 foot_bolt = [-pinch[0] / 2, pinch[0] / 2, 35];
 bolt_up = -ball[0] / 2 * sin(socket[2]) + pinch[5] + (pinch[4] - pinch[5]) / 2;   // bolt axis above the ball centre
-// One bolt per foot: along Y through the socket's clamp bar, head at the front.
-module at_foot_bolt(s) translate([foot_x(s) + hand(s) * pinch[2], foot_at_y(s), ball[1] + bolt_up]) rotate([0, 0, 90]) children();
+// One bolt per foot through the socket's clamp bar: along Y with the head at the front, at the rear foot along X with the head on the right.
+module at_foot_bolt(s) if (s == 0) translate([foot_x(0), foot_at_y(0) + pinch[2], ball[1] + bolt_up]) rotate([0, 0, 180]) children();
+    else translate([foot_x(s) + hand(s) * pinch[2], foot_at_y(s), ball[1] + bolt_up]) rotate([0, 0, 90]) children();
 module foot_hardware(fn) for (s = [-1, 1, 0])
-    at_foot_bolt(s) { if (fn == "clear") bolt_clear(foot_bolt, s == 0); else bolt_bearing(foot_bolt); }
+    at_foot_bolt(s) { if (fn == "clear") bolt_clear(foot_bolt); else bolt_bearing(foot_bolt); }
 module test_base() base(test_pitch(), test_roll());
 
 // ---- Weight shelf: written from the parameters, independently of the CAD's shelf functions ----
 grow = 0;         // enlarges the weight block per face; the negative control
-shelf_x1 = (hub[0] + hub[1]) / 2 - tail_width(foot_y + rear_reach - ballast[1] / 2) / 2;
 shelf_top = ball[1] - ball[0] / 2 * sin(socket[2]) + shelf[0];
-// Weights filling the stated envelope on the shelf, inset by collision_eps.
-module ballast_block() let(e = collision_eps - grow)
-    translate([shelf_x1 - ballast[0] + e, foot_y + rear_reach - ballast[1] / 2 + e, shelf_top + e])
-        cube([ballast[0] - 2 * e, ballast[1] - 2 * e, ballast[2] - 2 * e]);
+// Weights filling the stated envelope on both halves of the shelf, inset by collision_eps, the key's lane left open.
+module ballast_block(z = [collision_eps, ballast[2] - collision_eps], in = collision_eps) let(e = in - grow) difference() {
+    for (s = [-1, 1]) translate([foot_x(0) + s * (channel + shelf[1] + ballast[0] / 2), foot_y + rear_reach, shelf_top + z[0]])
+        translate([e - ballast[0] / 2, e - ballast[1] / 2, 0]) cube([ballast[0] - 2 * e, ballast[1] - 2 * e, z[1] - z[0]]);
+    translate([foot_x(0), foot_at_y(0) + pinch[2] - key_lane / 2, shelf_top + 0.5]) cube([200, key_lane, 200]);
+}
 
 if (check == "runner_solid") cube(1);
 else if (check == "runner_empty") intersection() { cube(1); translate([2, 0, 0]) cube(1); }
@@ -206,8 +203,7 @@ else if (check == "weights_fit") {
     // Probe 1: the shelf plate lies under the whole envelope.
     if (probe == 0) intersection() { ballast_block(); test_base(); }
     else difference() {
-        translate([shelf_x1 - ballast[0] + 0.1, foot_y + rear_reach - ballast[1] / 2 + 0.1, shelf_top - 0.3])
-            cube([ballast[0] - 0.2, ballast[1] - 0.2, 0.2]);
+        ballast_block([-0.3, -0.1], 0.1);
         bridge();
     }
 }
@@ -221,6 +217,8 @@ else if (check == "mass") {
     // One part where it sits in the dock, for its centre of mass.
     if (stage == "bridge") bridge();
     else if (stage == "shoe") shoe_at();
+    else if (stage == "weights") ballast_block();
+    else if (stage == "foot") multmatrix(pad_m(foot_side, 0, 0)) tape_foot();
     else if (stage == "feet") for (s = [-1, 1, 0]) multmatrix(pad_m(s, 0, 0)) tape_foot();
     else placed() if (stage == "cradle") cradle(); else if (stage == "top_cover") top_cover(); else if (stage == "clamp") clamp_at(sizes);
         else if (stage == "panels") panels(); else if (stage == "tablet") docked(); else adapter_box(sizes);

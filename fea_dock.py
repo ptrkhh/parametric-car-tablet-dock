@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Stress and stiffness of the whole dock under the loads in docs/validation.md ("Structural analysis").
 
-    <venv>/bin/python fea_dock.py [--height 0] [--pitch 0] [--mesh 3] [--envelope 0.2] [--weights 1530] [--prop] [--plots] [-D name=value ...]
+    <venv>/bin/python fea_dock.py [--height 0] [--pitch 0] [--mesh 3] [--envelope 0.2] [--weights 1590] [--prop] [--plots] [-D name=value ...]
 
 Needs the packages listed in fea.py and OpenSCAD. Writes build/fea/h<height>p<pitch>/ and prints a table.
 
 1. Exports part="fea": cradle, top cover, acrylic panels, clamp, shoe, base and feet as one bonded solid,
    as if all bolts were tight, in the given pose. The three pads' tape faces are fixed; with --prop so is the
-   floor plate's rear edge at the two rear support blocks (required when the tablet hangs 20 mm or more below the pads).
+   floor plate's two straight rear edges, where the rear support's blocks are stuck on (required when the tablet hangs 20 mm or more below the pads).
 2. The tablet with its cover is rigid and not bonded: it can only press on the dock's contact faces (pads, rear
    contacts, back of the acrylic, stops). A first FEA run pushes each face with 1 N, which gives the
    dock's compliance between faces. For every load case a small quadratic program then finds the
@@ -76,7 +76,7 @@ def main():
     ap.add_argument("--pitch", type=float, default=0)
     ap.add_argument("--mesh", type=float, default=3, help="target element edge, mm")
     ap.add_argument("--envelope", type=float, default=0.2, help="mesh surface tolerance, mm")
-    ap.add_argument("--weights", type=float, default=1530, help="grams on the shelf")
+    ap.add_argument("--weights", type=float, default=1590, help="grams on the shelf")
     ap.add_argument("-D", action="append", default=[], help="OpenSCAD override, e.g. -D 'rail=[14,1.2,3.5,0.8]'")
     ap.add_argument("--energy", type=int, default=10, help="mesh quality to stop at; 100 meshes about four times faster")
     ap.add_argument("--plots", action="store_true", help="a picture of every load case; takes minutes")
@@ -102,7 +102,7 @@ def main():
     n = len(names)
     base = {**MAT, "stl": stl, "mesh_size": a.mesh, "envelope": a.envelope, "stop_energy": a.energy,
             "fix": [[[x - rx - 1, y - ry - 1, -0.3], [x + rx + 1, y + ry + 1, 0.3]] for x, y, rx, ry in d["pads"]],
-            "masses": {"weights": {"box": d["shelf"], "mass_g": a.weights},
+            "masses": {**{f"weights {i}": {"box": b, "mass_g": a.weights / 2} for i, b in enumerate(d["shelf"])},
                        "adapter": {"box": {"box": d["strap"], "frame": M.tolist()}, "mass_g": 40}}}
 
     if a.prop:
@@ -141,6 +141,8 @@ def main():
     cases["slide left, end of travel"] = ([0, 0, -1], [-UNDOCK, 0, 0], np.array([w / 2, 0, 0]), ALLOW)
     cases["slide right"] = ([0, 0, -1], [PUSH, 0, 0], np.array([-w / 2, 0, 0]), ALLOW)
     cases["bounce 4 g"] = ([0, 0, 4], None, None, ALLOW)
+    cases["tablet out, at rest"] = ([0, 0, -1], None, None, CREEP)
+    cases["tablet out, 4 g"] = ([0, 0, -4], None, None, ALLOW)
     cases["undock"] = ([0, 0, -1], [-CATCH, 0, 0], np.array([w / 2, 0, 0]), ALLOW)      # plug and friction are in `ext`
     cases |= {nm: ([0, 0, -1], None, None, ALLOW) for nm in extra if nm != "undock"}
     closed = {"slide left, end of travel": "slide stop", "corner 1 g left": "catch", "undock": "catch"}      # what holds the tablet to the right
@@ -162,7 +164,7 @@ def main():
     final["regions"], hollow = regions(d, M)
     final["probes"] = {"bezel": (R @ np.mean(d["bezel"], axis=0) + origin).tolist()}
     for cn, (acc, force, pt, _) in cases.items():
-        lam, q = solve(acc, force, pt, True, cn)
+        lam, q = solve(acc, force, pt, True, cn) if not cn.startswith("tablet out") else (np.zeros(n), np.zeros(6))
         if lam is None:
             skipped.append(cn)
             continue
@@ -206,11 +208,14 @@ def main():
 def regions(d, M):
     """Reporting regions, the dock's in the cradle frame and the base's in the installed frame; and by how much a region's
     analysed stress is to be divided: 4 walls of 0.4 and 4 layers of 0.2 leave the middle of thicker members to the infill."""
-    y0, top, r = d["base"]                           # hub front, hub top, head radius
+    r = d["base"][2]                                 # head radius
     box = {nm: {"box": b, "frame": M.tolist()} for nm, b, _ in d["regions"]}
     box |= {"joint": [[-14, d["pose"][2] - r - 2, d["pose"][3] - r - 2], [22, 115, d["pose"][3] + r + 2]],   # fork, shoe, clamped rail
-            "base": [[-200, y0, 10], [400, 400, top + 0.5]], "feet": [[-200, d["pads"][0][1] - d["pads"][0][3] - 5, -1], [400, 400, 10]]}
-    return box, {nm: f for nm, _, f in d["regions"]} | {"joint": 0.95, "base": 0.88, "feet": 1}
+            "feet": [[-200, d["pads"][0][1] - d["pads"][0][3] - 5, -1], [400, 400, 10]]}
+    nr, z0, z1 = d["neck"]                           # each neck on its own: in one region with its pad its stress would drown
+    necks = {f"neck {nm}": [[x - nr - 1, y - nr - 1, z0], [x + nr + 1, y + nr + 1, z1]] for nm, (x, y, *_) in zip("LRB", d["pads"])}
+    members = dict(d["members"])
+    return box | members | necks, {nm: f for nm, _, f in d["regions"]} | {"joint": 0.95, "feet": 1} | dict.fromkeys(members, 0.88) | dict.fromkeys(necks, 1)      # the feet print solid
 
 
 if __name__ == "__main__":

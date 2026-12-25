@@ -81,12 +81,13 @@ strap = [0.3, 7, 19];         // strapping tape round adapter and clamp: thickne
 clamp_z = [-29, -6.5, 20];    // clamp: bottom and top of the foot, top of both faces
 clamp_t = 3.6;                // its side plate
 clamp_bolt_at = [5.3, 24.5];   // clamp bolt: left of the clamp's side face, depth behind the glass
-clamp_shelf = [4, 14, 2.8];   // shelf under the clamp: thickness, width (d), thickness of the two ribs below
+clamp_shelf = [4, 16.6, 2.8]; // shelf under the clamp: thickness, width (d; a washer passes between the struts), thickness of the two ribs below
 
 // ---- Back: box rail, floor plate, upright, and the top cover's plate, which ties the upper corners to the rail ----
 hinge_cut = [15.2, 8];        // rail's front face behind the hinge: depth, half height; the tablet can stand 1 back while it goes in
 pen_cut = [23.2, 48];         // the same behind the pen pocket and above it: depth, from this Z up
-plate_ribs = [[-98.8, -80.8, -62.8, 97.2], 2.4, 12, 8]; // ribs from the upright to the rear support's blocks, whose edges the plate alone would bend over: X, thickness, height, height above the plate at its rear edge
+support_edge = [34, 10, 2];   // straight edge for the rear support's two blocks, 40 wide at X -80 and 80: depth, height, thickness
+plate_ribs = [[-98.8, -80.8, -62.8, 97.2], 2.4, 12]; // ribs from the upright to that edge, over which the plate alone would bend: X, thickness, height
 floor_plate = [2.4, 43.5, 22]; // behind the upright: thickness, depth at the rail and at the ends; the rear support pushes on its edge
 upright_h = [38, 16, 11];     // the upright's height at the rail, 121 left of it, and 100 right of it
 bay_strut = [80, 8, 2.4];      // two struts from the floor to the clamp shelf's free end: left edge on the floor, width; rib at their feet
@@ -131,21 +132,25 @@ pad_r = 8;                 // pad corner radius
 pad_rib = [1.6, 5];        // pad stiffening ribs: thickness, height at the neck
 foot_pitch = [0, 0, 0];    // [left, right, rear] about X; + raises the pad's inward (+Y) edge
 foot_roll = [0, 0, 0];     // [left, right, rear] about Y; + lowers the pad's occupant-right (+X) edge
-foot_range = 15;           // ± per axis
-ball = [16, 17, 9.5];      // ball diameter, ball centre above the pad plane, neck diameter
+foot_range = 15;           // ± per axis; the rear foot, under the tail, 15 in any one direction
+ball = [16, 17, 12.4];      // ball diameter, ball centre above the pad plane, neck diameter
 socket = [0.15, 4, 18, 40]; // split socket: radial clearance, wall at the equator, grip below and above the equator (degrees of latitude)
 pinch = [30, 11, 13.5, 2, 16.5, 5.5]; // socket clamp bar: length (the M5 joint), width, bolt axis from the ball centre, slit, height, bottom chamfer
 nose_gap = 10;             // dashboard nose allowance: nothing below the pad plane within this of the pads' front edge
 tube = [3.2, 16];          // hollow girders: wall, width of the cross beam and of the tail end
 girder_h = [28, 30, 16, 22, 10, 11]; // girder heights: hub, tail root, tail end, cross beam at the hub, at the feet;
                            // leg of the fillets between the cross beam and the hub
-// The screen hangs ahead of the front feet, so the dock tips forward. A tail carries a third foot
-// and an open shelf toward the windshield: stick-on weights there cancel the pull on the rear tape.
-// Weights are cheaper than printed length, so the tail is short and the shelf roomy; no printed
-// part is meant to act as weight.
-rear_reach = 85;           // rear foot behind the front feet (Y); longer needs fewer weights
-ballast = [100, 80, 43];   // weights' envelope on the shelf X, Y, Z, beside the rear foot
-shelf = [3.2, 2, 12, 26];   // shelf plate, rib thickness, rib and rim height at the outer edge, rib height at the tail
+// The screen hangs ahead of the front feet, so the dock tips forward. A tail carries a third foot at its
+// end and an open shelf on both sides, toward the windshield: stick-on weights there cancel the pull on
+// the rear tape. They lie round the rear foot, because the front pads would pull on their tape when the
+// tablet is out if weights and foot were apart. Weights are cheaper than printed length, so the tail is
+// short and the shelf roomy; no printed part is meant to act as weight.
+rear_reach = 85;           // weights' middle behind the front feet (Y); longer needs fewer weights
+rear_foot = 7;             // rear foot behind the weights' middle
+ballast = [48, 80, 48];    // weights' envelope X, Y, Z on each side
+shelf = [2.8, 1.8, 10, 20]; // shelf plate, rib thickness, rib and rim height at the outer edge, rib height at the channel
+channel = 21.5;            // half width of the channel for tail, rear socket and its bolt between the two halves of the shelf
+key_lane = 11;             // lane for the hex key to the rear socket's bolt, through the right half
 
 // ---- Print service ----
 overhang = 40;             // steepest face, in degrees from vertical, that is designed to print without support

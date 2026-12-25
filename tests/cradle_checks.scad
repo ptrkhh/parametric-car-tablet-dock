@@ -60,7 +60,7 @@ else if (check == "key_access") intersection() { printed(); dbox([-100, -30], [2
 else if (check == "removal") {
     assert(stage == "slide" || stage == "swing" || stage == "pull", str("unknown stage: ", stage));
     intersection() {
-        fixed();
+        union() { fixed(); if (probe == 1) translate([3 * eps, -3 * eps, 0]) { adapter_part(0); adapter_part(1); adapter_strap(sizes); set_clamp(); clamp_bolt(sizes); } }      // the port only meets the plug
         resting() {
             if (stage == "swing") removal(travel, fraction * swing, 0) docked();
             else for (i = [0:6]) hull() for (f = [0, 1])
@@ -81,12 +81,23 @@ else if (check == "detent_free") intersection() {
         dbox([-200, detent_x[1] + eps], [detent_air[0] - eps, detent_air[0] + detent[1] + eps], [-90, -78]);
     }
 }
-else if (check == "adapter_in") intersection() { fixed(); for (i = [0:3]) hull() for (y = [0, 60]) translate([0, y, 0]) if (i < 3) adapter_part(i); else set_clamp(); }
+else if (check == "adapter_in") intersection() { union() { fixed(); at_slide(travel) docked(); } for (i = [0:3]) hull() for (y = [0, 60]) translate([0, y, 0]) if (i < 3) adapter_part(i); else set_clamp(); }
 else if (check == "adapter_docked") intersection() { translate([eps, -eps, 0]) for (i = [0:2]) adapter_part(i); union() { fixed(); docked(); } }
 else if (check == "cables_clear") intersection() { adapter_cables(sizes); union() { fixed(); docked(); } }
 else if (check == "clamp_clear") intersection() { set_clamp(); union() { fixed(); docked(); adapter(sizes); adapter_cables(sizes); } }
 else if (check == "clamp_bolt_clear") intersection() { clamp_bolt(sizes, 2 * eps); union() { fixed(); docked(); set_clamp(); adapter(sizes); adapter_cables(sizes); } }
 else if (check == "clamp_bolt_bears") intersection() { translate([0, 0, probe == 0 ? -0.5 : 0.5]) clamp_bolt(sizes); if (probe == 0) clamp_at(sizes); else printed(); }
+else if (check == "clamp_nut_way") intersection() {
+    // Washer (probe 0) and nut (1) slide in under the shelf from its free end, where they are lowered in between the struts.
+    printed();
+    let(x = clamp_xy(sizes)[0] - clamp_bolt_at[0], z = clamp_z[0] - clamp_shelf[0] - washer5[1] - 0.1) for (leg = [[[0, 0], [-24, 0]], [[-24, 0], [-24, 30]]])
+        hull() for (p = leg) translate([x + p[0], dy(clamp_bolt_at[1]), z + p[1]]) if (probe == 0) cylinder(d = washer5[0], h = washer5[1]); else translate([0, 0, -4]) cylinder(d = 8 / cos(30), h = 4, $fn = 6);
+}
+else if (check == "clamp_nut_turns") intersection() {
+    // In its seat, the bolt pushed 0.3 forward or back in its hole, the nut turned by 15 degrees.
+    printed();
+    translate([clamp_xy(sizes)[0] - clamp_bolt_at[0], dy(clamp_bolt_at[1]) + by, clamp_z[0] - clamp_shelf[0] - washer5[1] - 4.1]) rotate([0, 0, 15]) cylinder(d = 8 / cos(30), h = 4, $fn = 6);
+}
 else if (check == "strap_clear") intersection() { adapter_strap(sizes); union() { fixed(); docked(); } }
 else if (check == "bay_open") intersection() { body_part(); dbox([tablet_w / 2, tablet_w / 2 + 18], [0, 12], [-60, 80]); }
 else if (check == "adapter_held") intersection() { moved(by) adapter(sizes); union() { fixed(); set_clamp(); } }

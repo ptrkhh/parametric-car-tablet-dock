@@ -27,6 +27,7 @@ module validate() {
     assert(pivot_z() - 8 >= base_z() + (fork_foot[0] - pivot[0]) / tan(overhang), "fork too short for the pivot height");
     assert(max([for (a = concat(foot_pitch, foot_roll)) abs(a)]) <= foot_range, "foot angles out of range");
     assert(len(foot_pitch) == 3 && len(foot_roll) == 3, "foot_pitch and foot_roll take [left, right, rear]");
+    assert(norm([foot_pitch[2], foot_roll[2]]) <= foot_range, "rear foot angles out of range: 15 degrees in one direction");
     assert(rear_reach >= pad[1] / 2 + ballast[1] / 2 + 10, "rear_reach too short: the shelf would meet the front pads");
     // One bolt size: under a washer, the tip must pass the 4 mm nut seated on its pocket floor.
     assert(max(fork_x()[1] - fork_x()[0], pinch[0]) <= m5_len - washer5[1] + m5[2] - 4,
@@ -142,14 +143,14 @@ function tail_f(y) = (y - tail_y()[0]) / (tail_y()[1] - tail_y()[0]);
 function tail_w(y) = let(w0 = hub_x()[1] - hub_x()[0]) w0 + (tube[1] - w0) * tail_f(y);
 function tail_h(y) = girder_h[1] + (girder_h[2] - girder_h[1]) * tail_f(y);
 function shelf_y() = span(foot_y + rear_reach, ballast[1] / 2);
-function shelf_x() = let(x1 = mean(hub_x()) - tail_w(shelf_y()[0]) / 2) [x1 - ballast[0], x1];
-// The rear pad lies beside the tail with room for its tilted edge.
-function foot_xf(s) = s == 0 ? mean(hub_x()) + tail_w(foot_y + rear_reach - pad[1] / 2) / 2 + 5 + pad[0] / 2 : s * foot_spacing / 2;
-function foot_yf(s) = s == 0 ? foot_y + rear_reach : foot_y;
+function foot_xf(s) = s == 0 ? mean(hub_x()) : s * foot_spacing / 2;
+function foot_yf(s) = s == 0 ? foot_y + rear_reach + rear_foot : foot_y;
+function tail_end() = foot_yf(0) - rb();                        // the tail's end wall holds the rear socket's front
 function socket_r() = rb() + socket[0] + socket[1];
 
 // Pad frame: tape face on Z=0, ball centre above the origin. Below `overhang` degrees of latitude
 // the ball runs into a cone, so it prints pad down without support.
+function neck_top() = ball[1] - rb() * sin(overhang) - (rb() * cos(overhang) - ball[2] / 2) / tan(overhang);
 module tape_foot() {
     c = rb() * sin(overhang);
     rc = rb() * cos(overhang);
@@ -159,7 +160,7 @@ module tape_foot() {
         cylinder(d = pad_rib[0], h = pad[2] + pad_rib[1], $fn = 8);
         translate([sx * (pad[0] / 2 - pad_r / 2), sy * (pad[1] / 2 - pad_r / 2), 0]) cylinder(d = pad_rib[0], h = pad[2], $fn = 8);
     }
-    cylinder(d = ball[2], h = ball[1] - c - hc + 0.01, $fn = 48);
+    cylinder(d = ball[2], h = neck_top() + 0.01, $fn = 48);
     translate([0, 0, ball[1]]) {
         intersection() { sphere(r = rb(), $fn = 48); translate([0, 0, rb() - c]) cube(2 * rb(), center = true); }
         translate([0, 0, -c - hc]) cylinder(r1 = ball[2] / 2, r2 = rc, h = hc + 0.01, $fn = 48);
@@ -186,7 +187,7 @@ module socket_cut() {
         rotate([0, 0, 90]) nut_pocket(pinch[0] / 2, m5[1], m5[2]);
     }
 }
-module at_socket(s) translate([foot_xf(s), foot_yf(s), ball[1]]) mirror([s < 0 ? 1 : 0, 0, 0]) children();
+module at_socket(s) translate([foot_xf(s), foot_yf(s), ball[1]]) rotate([0, 0, s == 0 ? 90 : 0]) mirror([s < 0 ? 1 : 0, 0, 0]) children();
 
 // Hollow box girder between two stations [x centre, y, width, height]; ends closed.
 module station(p, d) translate([p[0] - p[2] / 2 + d, p[1], base_z() + d]) cube([p[2] - 2 * d, 0.01, p[3] - 2 * d]);
@@ -198,7 +199,7 @@ module girder_y(a, b, void) hull() {
 function tail_station(y) = [mean(hub_x()), y, tail_w(y), tail_h(y)];
 module cross_beam(void) for (s = [-1, 1]) hull() {
     d = void ? tube[0] : 0;
-    x1 = s * (foot_spacing / 2 - socket_r() + 1);
+    x1 = s * (foot_spacing / 2 - rb());                 // the end wall holds the socket's inner side
     translate([s * d, foot_y - tube[1] / 2 + d, base_z() + d]) cube([0.01, tube[1] - 2 * d, girder_h[3] - 2 * d]);
     translate([x1 - s * d, foot_y - tube[1] / 2 + d, base_z() + d]) cube([0.01, tube[1] - 2 * d, girder_h[4] - 2 * d]);
 }
@@ -214,24 +215,33 @@ module beam_fillets() for (s = [-1, 1], f = [-1, 1]) {
 module girders(void) {
     hx = hub_x();
     girder_y([mean(hx), fork_foot[0], hx[1] - hx[0], girder_h[0]], [mean(hx), fork_foot[1], hx[1] - hx[0], girder_h[0]], void);
-    girder_y(tail_station(tail_y()[0]), tail_station(tail_y()[1]), void);
+    girder_y(tail_station(tail_y()[0]), tail_station(tail_end()), void);
     cross_beam(void);
-    // Short arm to the rear socket.
-    let(y = foot_yf(0), d = void ? tube[0] : 0)
-        box([mean(hx) + d, foot_xf(0) - socket_r() + 1 - d], span(y, tube[1] / 2 - d), [base_z() + d, base_z() + girder_h[2] - d]);
 }
 
-// Open shelf for stick-on weights beside the tail: a plate on the bridge's underside plane with a
-// tapered rib along its front and rear edges and a low rim outside.
+// Open shelf for stick-on weights on both sides of the tail: a plate on the bridge's underside plane, a rib
+// along its front and rear edges that crosses the channel, walls along the channel, and a low rim outside.
 module shelf_plate() {
-    sx = shelf_x();
-    sy = shelf_y();
+    m = mean(hub_x());
+    y = [shelf_y()[0] - shelf[1], shelf_y()[1] + shelf[1]];
     z0 = base_z();
-    box([sx[0] - shelf[1], mean(hub_x())], [sy[0] - shelf[1], sy[1] + shelf[1]], [z0, z0 + shelf[0]]);
-    // The ribs carry the weights: tallest at the tail, which they cross to its far wall.
-    for (y = [[sy[0] - shelf[1], sy[0]], [sy[1], sy[1] + shelf[1]]]) plate_xz(y) let(x1 = mean(hub_x()) + tail_w(y[0]) / 2)
-        polygon([[sx[0] - shelf[1], z0], [x1, z0], [x1, z0 + shelf[3]], [sx[1], z0 + shelf[3]], [sx[0] - shelf[1], z0 + shelf[2]]]);
-    box([sx[0] - shelf[1], sx[0]], [sy[0] - shelf[1], sy[1] + shelf[1]], [z0, z0 + shelf[2]]);
+    x = [channel, channel + shelf[1], channel + shelf[1] + ballast[0], channel + 2 * shelf[1] + ballast[0]];
+    key = [foot_yf(0) + pinch[2], ball[1] + pinch_z()];
+    box(span(m, x[0] + 0.1), [y[0], tail_end()], [z0, z0 + shelf[0]]);
+    for (e = [[y[0], y[0] + shelf[1]], [y[1] - shelf[1], y[1]]]) plate_xz(e)
+        polygon([[m - x[3], z0], [m + x[3], z0], [m + x[3], z0 + shelf[2]], [m + x[0], z0 + shelf[3]], [m - x[0], z0 + shelf[3]], [m - x[3], z0 + shelf[2]]]);
+    box(span(m, x[0] + 0.1), [tail_end() - shelf[1], tail_end()], [z0, z0 + tail_h(tail_end())]);      // ties both walls to the tail's end
+    for (s = [-1, 1]) translate([m, 0, 0]) scale([s, 1, 1]) difference() {
+        union() {
+            box([x[0], x[3]], y, [z0, z0 + shelf[0]]);
+            box([x[0], x[1]], y, [z0, z0 + shelf[3]]);
+            box([x[2], x[3]], y, [z0, z0 + shelf[2]]);
+        }
+        if (s > 0) {
+            translate([0, key[0], key[1]]) bore_x(x[0] - 1, x[1] + 1, key_lane / 2);
+            box([x[2] - 1, x[3] + 1], span(key[0], key_lane / 2), [key[1] - key_lane / 2, z0 + shelf[2] + 1]);
+        }
+    }
 }
 
 module bridge() {
@@ -298,9 +308,18 @@ function fea_data() = let(e = 0.3, w = tablet_w / 2, h = tablet_h / 2, a = adapt
     ["pose", [lift0() + height_mm, nominal_pitch + pitch_deg, pivot[0], pivot_z()]],
     ["pads", [for (s = [-1, 1, 0]) [foot_xf(s), foot_yf(s), pad[0] / 2, pad[1] / 2]]],
     ["base", [fork_foot[0], base_z() + girder_h[0], cheek_r]],
-    // Rear support (fea_dock.py --prop): two 40 mm blocks behind the floor plate's rear edge, bonded to the dashboard.
-    ["prop", [for (s = [-1, 1]) fea_box(span(s * 80, 20), [29.8, 38 + e], [b - e, b + floor_plate[0] + e])]],
-    ["shelf", [[shelf_x()[0], shelf_y()[0], base_z() + shelf[0] - e], [shelf_x()[1], shelf_y()[1], base_z() + shelf[0] + e]]],
+    ["neck", [ball[2] / 2, pad[2] + pad_rib[1], neck_top()]],                    // plain part of the feet's necks: radius, from, to
+    // Rear support (fea_dock.py --prop): two 40 mm blocks behind the floor plate's straight edge, bonded to it and to the dashboard.
+    ["prop", [for (s = [-1, 1]) fea_box(span(s * 80, 20), span(support_edge[0], e), [b - e, b + support_edge[1] + e])]],
+    // The bridge's members, each on its own, so that a hot spot in one does not drown in the volume of all.
+    ["members", let(z = [pad[2] + pad_rib[1] + 3, 80], x = hub_x(), y = shelf_y(), w = channel + 2 * shelf[1] + ballast[0]) [
+        ["hub", [[x[0] - 1, 0, z[0]], [x[1] + 1, foot_y + tube[1] / 2 + girder_h[5], base_z() + girder_h[0]]]],
+        for (s = [-1, 1]) [s < 0 ? "beam L" : "beam R", [[min(s * 20, s * 57), foot_y - 25, z[0]], [max(s * 20, s * 57), foot_y + 25, z[1]]]],
+        for (s = [-1, 1, 0]) [s < 0 ? "socket L" : s > 0 ? "socket R" : "socket B", [[foot_xf(s) - (s == 0 ? 16 : 13), foot_yf(s) - 13, z[0]], [foot_xf(s) + (s == 0 ? 16 : 13), foot_yf(s) + (s == 0 ? 20 : 13), z[1]]]],
+        ["tail", [[x[0] - 1, foot_y + tube[1] / 2 + girder_h[5], z[0]], [x[1] + 1, tail_end() - 5, z[1]]]],
+        for (s = [-1, 1]) [s < 0 ? "shelf L" : "shelf R", [[min(s * w, s * channel) + mean(x) - 1, y[0] - 3, z[0]], [max(s * w, s * channel) + mean(x) + 1, y[1] + 3, z[1]]]]]],
+    ["shelf", [for (s = [-1, 1]) let(x = span(mean(hub_x()) + s * (channel + shelf[1] + ballast[0] / 2), ballast[0] / 2 - 0.5))
+        [[x[0], shelf_y()[0] + 0.5, base_z() + shelf[0] - e], [x[1], shelf_y()[1] - 0.5, base_z() + shelf[0] + e]]]],
     ["strap", fea_box(span(cx + clamp_t, 0.2), [0, 40], [strap[1], strap[2]])],       // the clamp's outer face
     ["clamp", fea_box(span(cx, 0.2), [0, 40], [-20, clamp_z[2]])],                // the face toward the adapter
     ["bezel", fea_box([w + 13, face[0] - 2], [rim_d() - e, 0], [-12, 12])],

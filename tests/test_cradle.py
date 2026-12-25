@@ -92,6 +92,9 @@ class CradleTest(RenderAsserts, unittest.TestCase):
         for c in (9.5, 10, 10.5):
             self.assert_all_empty("removal", [{"cover_d": c, "stage": "slide"}, {"cover_d": c, "stage": "pull"}]
                                   + [{"cover_d": c, "stage": "swing", "fraction": f / 24} for f in range(25)])
+        # With the widest and the thickest adapter in its clamp and strap.
+        self.assert_all_empty("removal", [{"probe": 1, "kind": k, **v} for k in ("big", "thick")
+                                          for v in ({"stage": "slide"}, {"stage": "pull"}, *({"stage": "swing", "fraction": f / 4} for f in range(5)))])
         self.assert_all_blocked("removal", [{"stage": "pull", "swing": 3}])      # negative control
 
     def test_docked_tablet_is_held(self):
@@ -132,7 +135,7 @@ class CradleTest(RenderAsserts, unittest.TestCase):
         return [{"kind": a, **more} for a in ADAPTERS]
 
     def test_adapter_goes_in_from_behind(self):
-        # Adapter strapped to its clamp, swept 60 straight in, tablet out; then in its seat against the docked tablet and cover.
+        # Adapter strapped to its clamp, swept 60 straight in, the tablet slid to the left; then in its seat against the docked tablet and cover.
         self.assert_all_empty("adapter_in", self.each_adapter())
         self.assert_all_empty("adapter_docked", self.each_adapter())
 
@@ -144,6 +147,11 @@ class CradleTest(RenderAsserts, unittest.TestCase):
         self.assert_all_empty("clamp_clear", self.each_adapter())
         self.assert_all_empty("clamp_bolt_clear", self.each_adapter())
         self.assert_all_blocked("clamp_bolt_bears", self.each_adapter(probe=0) + self.each_adapter(probe=1))   # under the head, at the nut
+
+    def test_clamp_nut_goes_in_and_holds(self):
+        # No spanner reaches the nut: it and the washer slide in from the shelf's free end, and the slot keeps the nut from turning.
+        self.assert_all_empty("clamp_nut_way", self.each_adapter(probe=0) + self.each_adapter(probe=1))
+        self.assert_all_blocked("clamp_nut_turns", self.each_adapter(by=0.3) + self.each_adapter(by=-0.3))
 
     def test_adapter_held(self):
         # 1.5 right and 1.5 back meet the clamp. Left and forward, the strap round body and clamp holds; it needs room.

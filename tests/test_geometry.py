@@ -5,6 +5,7 @@ produces a binary STL with at least one facet, or OpenSCAD's exact
 empty-top-level diagnostic with no STL; anything else is a failure.
 """
 
+import functools
 import json
 import os
 import re
@@ -149,32 +150,47 @@ def parameter(name):
     return json.loads(re.search(rf"^{name} = ([^;]*);", text, re.M).group(1))
 
 
+@functools.cache
+def sliced_once(part):
+    return sliced(part)
+
+
 def sliced(part):
     """Grams of one printed part without its supports."""
     with tempfile.TemporaryDirectory() as tmp:
         stl = Path(tmp) / f"{part}.stl"
         stl.write_bytes(render_stl(DOCK, part=part)[1])
-        return grams.sliced_g(str(stl), grams.options(), [], tmp)
+        return grams.sliced_g(str(stl), grams.options(infill=100 if part == "tape_foot" else 15), [], tmp)      # the feet print solid
 
 
-def needed_weights(height, pitch):
-    """Weights on the shelf (g) that keep the rear foot from lifting: moments about the front feet's line, tablet docked."""
-    foot_y, reach = parameter("foot_y"), parameter("rear_reach")
+def dock_masses(height, pitch):
+    """Name -> (g, centre of mass) of everything that stands on the pads but the weights."""
     parts = {"cradle": 1, "top_cover": 1, "clamp": 1, "shoe": 1, "bridge": 1, "feet": 3}
 
-    def moment(stage):
+    def one(stage):
         vol, centre = volume_centroid(render_stl(CHECKS, check="mass", stage=stage, height=height, pitch=pitch)[1])
         mass = {"panels": vol * ACRYLIC, "tablet": DOCKED, "adapter": ADAPTER}.get(stage)
         if mass is None:
-            mass = parts[stage] * sliced("tape_foot" if stage == "feet" else stage)
-        return mass * (foot_y - centre[1])
+            mass = parts[stage] * sliced_once("tape_foot" if stage == "feet" else stage)
+        return stage, (mass, centre)
     with ThreadPoolExecutor(max_workers=workers()) as pool:
-        return sum(pool.map(moment, [*parts, "panels", "tablet", "adapter"])) / reach
+        return dict(pool.map(one, [*parts, "panels", "tablet", "adapter"]))
+
+
+def pad_forces(masses, feet):
+    """What each of three pads carries (g, down is plus) under these (g, centre) pairs."""
+    (x0, y0), (x1, y1), (x2, y2) = feet
+    det = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+    out = [0, 0, 0]
+    for m, c in masses:
+        b = ((c[0] - x0) * (y2 - y0) - (x2 - x0) * (c[1] - y0)) / det
+        r = ((x1 - x0) * (c[1] - y0) - (c[0] - x0) * (y1 - y0)) / det
+        out = [o + m * f for o, f in zip(out, (1 - b - r, b, r))]
+    return out
 
 
 def shelf_capacity():
-    x, y, z = parameter("ballast")
-    return x * y * z / 1000 * WEIGHTS
+    return volume_centroid(render_stl(CHECKS, check="mass", stage="weights")[1])[0] / 1000 * WEIGHTS
 
 
 def checks(name, variants, path=CHECKS):
@@ -279,11 +295,22 @@ class GeometryTest(RenderAsserts, unittest.TestCase):
         # Plugs 24 long with a 12 bend at both ends, then the way to the base: past clamp, struts and clip, clear of the support.
         self.assert_all_empty("cables_at_extremes", [{"height": h, "pitch": p, "kind": k} for h, p in POSES for k in ("tee", "big")])
 
-    def test_weights_balance_the_dock(self):
-        # Without the rear support, at the pose that leans out most.
+    def test_every_pad_stays_pressed(self):
+        # Without the rear support, tablet docked or out, with the weights this pose needs or the worst pose's, 30 g added as
+        # the README says: no pad may hang on its tape.
         if not shutil.which(grams.SLICER):
             self.skipTest("no slicer")
-        self.assertLessEqual(needed_weights(height=115, pitch=-15), shelf_capacity())
+        feet = [volume_centroid(render_stl(CHECKS, check="mass", stage="foot", foot_side=s)[1])[1][:2] for s in (-1, 1, 0)]
+        at = volume_centroid(render_stl(CHECKS, check="mass", stage="weights")[1])[1]
+        poses = {hp: dock_masses(*hp) for hp in ((0, 0), (115, -15), (115, 15))}
+        need = {hp: -pad_forces(m.values(), feet)[2] / pad_forces([(1, at)], feet)[2] for hp, m in poses.items()}
+        self.assertLessEqual(max(need.values()) + 30, shelf_capacity())
+        for hp, masses in poses.items():
+            for grams_on in (need[hp] + 30, max(need.values()) + 30):
+                for out in ((), ("tablet",)):
+                    with self.subTest(pose=hp, weights=round(grams_on), out=out):
+                        load = [m for name, m in masses.items() if name not in out] + [(grams_on, at)]
+                        self.assertGreater(min(pad_forces(load, feet)), 0)
 
     def test_support_fasteners_clear(self):
         variants = [{"height": hh, "pitch": pp} for hh, pp in POSES]

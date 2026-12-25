@@ -35,7 +35,7 @@ From the user's nine photos of 2026-12-24, scaled from the tablet's published si
 | `adapters` | six examples, 6 to 17 wide and 4 to 15 thick | Only for checks and pictures; the clamp covers the range between |
 | ABS near 70 °C | E 1,500 MPa, 5 MPa under load, 2 MPa at rest | The actual filament |
 | Acrylic near 70 °C | 10 MPa under load | The actual sheet |
-| `build_volume` | `[0, 0, 0]`, not supplied | The print service's usable volume. The cradle needs 312 mm of length, or a 264 mm square laid diagonally; the bridge 200 × 235 |
+| `build_volume` | `[0, 0, 0]`, not supplied | The print service's usable volume. The cradle needs 312 mm of length, or a 264 mm square laid diagonally; the bridge 178 × 235 |
 
 Microphones are not modelled, because no position is known.
 
@@ -61,10 +61,12 @@ Microphones are not modelled, because no position is known.
 | `pivot` | 37.5 behind the tablet's centre plane, 56 above its centre at zero height | 9 further back than in v1, so that the joint clears the stylus pocket |
 | `nose_gap` | 10 | Below the tape faces nothing comes within 10 of the pads' front edge at any height, pitch or removal pose. Assumes a level dashboard ahead of the pads |
 | `foot_y`, `foot_spacing` | front feet at Y 131, 140 apart | 3 further forward would break the nose allowance at the lowest position and -15° |
-| `rear_reach` | 85 | The bridge is 235 long, against 300 in v1. Pads and shelf cover 162 of dashboard top behind the pads' front edge; its real depth is unmeasured |
-| `ballast`, `shelf` | 100 × 80 × 43 | 344 cm³, about 1,620 g of steel wheel weights at 4.7 g/cm³ with their gaps |
+| `rear_reach`, `rear_foot` | 85, 7 | Middle of the weights behind the front feet, and the rear foot behind that. The two lie close together because the front pads would pull on their tape when the tablet is out if they did not. The bridge is 235 long, against 300 in v1. Pads and shelf cover 162 of dashboard top behind the pads' front edge; its real depth is unmeasured |
+| `ballast`, `channel`, `key_lane` | 48 × 80 × 48 on each side of the tail; 21.5; 11 | 343 cm³ without the lane for the hex key, about 1,610 g of steel wheel weights at 4.7 g/cm³ with their gaps |
+| `foot_range` | 15 | About both axes at the front feet, in any one direction at the rear foot, which sits under the tail |
+| `ball` | 16, centre 17 above the tape, neck 12.4 | The necks carry the whole dock; the feet therefore print solid |
 
-**Rear support.** Required whenever the tablet's bottom edge is 20 mm or more below the tape faces (the user's ruling, 2026-11-21). As analysed: two blocks, each 40 wide, centred 80 left and right of the middle, bonded to the rear edge of the cradle's floor plate and to the surface behind, and rigid. No surface behind the tablet is modelled or measured. A soft or one-sided support carries less.
+**Rear support.** Required whenever the tablet's bottom edge is 20 mm or more below the tape faces (the user's ruling, 2026-11-21). As analysed: two blocks, each 40 wide, centred 80 left and right of the middle, bonded to the two straight edges at the rear of the cradle's floor plate (`support_edge`, 40 × 10 each) and to the surface behind, and rigid. No surface behind the tablet is modelled or measured. A soft or one-sided support carries less.
 
 ## Masses and weights
 
@@ -73,22 +75,22 @@ Printed masses are sliced filament weights without supports ([validation.md](val
 | Item | Mass (g) |
 |---|---|
 | Tablet with cover and pen | 700 |
-| Cradle, top cover, clamp | 134 + 38 + 8 |
+| Cradle, top cover, clamp | 137 + 38 + 8 |
 | Acrylic panels | 27 |
 | Adapter and cables (allowance) | 40 |
-| Shoe, bridge, three feet | 4 + 132 + 28 |
-| **Total without weights** | **1,110** |
-| Weights that cancel the rear foot's pull, at most | 1,522 |
+| Shoe, bridge, three feet | 4 + 129 + 38 |
+| **Total without weights** | **1,120** |
+| Weights that cancel the rear foot's pull, at most | 1,557 |
 
-The combined centre of mass lies 104 mm ahead of the front feet's line at zero height and pitch, so the dock tips forward and the rear foot's tape is pulled upward, even at rest. Weights on the shelf act at the full `rear_reach`:
+The combined centre of mass lies 103 mm ahead of the front feet's line at zero height and pitch, so the dock tips forward and the rear foot's tape is pulled upward, even at rest. Weights on the shelf act 84 mm behind that line:
 
 | Pose, tablet docked | Weights that cancel the pull |
 |---|---|
-| Height 0 or 115, pitch 0 | 1,354 g |
-| Height 115, pitch -15° | 1,522 g |
-| Height 115, pitch +15° | 1,162 g |
+| Height 0 or 115, pitch 0 | 1,385 g |
+| Height 115, pitch -15° | 1,557 g |
+| Height 115, pitch +15° | 1,190 g |
 
-Without the tablet 443 g are enough at the worst of these. v1 needed 574 g at pitch 0 with its 500 g tablet and 300 mm bridge; the heavier tablet and the shorter bridge ask for more. `test_weights_balance_the_dock` checks that the shelf holds the weights of the worst pose. Where the rear support is fitted the dock leans on it, and the weights are not needed for balance. A sustained pull is what tape stands least, so set the weights by the balance check in the README, not from this table.
+Without the tablet 358 g are enough at the worst pose. With the weights of the docked tablet left on the shelf and the tablet out, each front pad still presses with 340 g or more and the rear one with 860 g or more. v1 needed 574 g at pitch 0 with its 500 g tablet and 300 mm bridge; the heavier tablet and the shorter bridge ask for more. `test_every_pad_stays_pressed` checks that the shelf holds the weights of the worst pose and that no pad pulls on its tape, tablet docked or out. Where the rear support is fitted the dock leans on it, and the weights are not needed for balance. A sustained pull is what tape stands least, so set the weights by the balance check in the README, not from this table.
 
 ## Hardware
 

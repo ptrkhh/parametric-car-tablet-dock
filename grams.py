@@ -9,8 +9,8 @@ nozzle, 0.2 mm layers, 4 perimeters, 4 top / 4 bottom solid layers, 15 % gyroid 
 supports wherever an overhang passes 45 deg (bridges unsupported; --plate-only: from the bed only), ABS 1.04 g/cm3, 1.75 mm filament, no
 skirt/brim, STL orientation kept, bed 350 x 350 x 300 mm. "solid" = STL volume x density.
 
-Slicer: PrusaSlicer 2.8.1, found through the environment variable SLICER (default: prusa-slicer on the PATH).
-Obtained without root:
+Slicer: PrusaSlicer, found through the environment variable SLICER (default: prusa-slicer on the PATH). The figures in
+docs/validation.md are from Debian's 2.5.0. A newer one, without root:
     curl -LO https://github.com/prusa3d/PrusaSlicer/releases/download/version_2.8.1/PrusaSlicer-2.8.1%2Blinux-x64-older-distros-GTK3-202409181354.AppImage
     chmod +x PrusaSlicer*.AppImage && ./PrusaSlicer*.AppImage --appimage-extract   # no FUSE
     # the binary links libwebkit2gtk-4.0 / libjavascriptcoregtk-4.0, absent here and never
