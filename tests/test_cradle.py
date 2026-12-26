@@ -56,6 +56,11 @@ class CradleTest(RenderAsserts, unittest.TestCase):
         self.assert_all_empty("picture", [{"by": 2.3 * 0.84}])
         self.assert_all_blocked("picture", [{"by": 5}])      # negative control
 
+    def test_curve_runs_into_the_printed_edge(self):
+        # No lip in sight: the panels' last 2, up to X 113, show by less than 1.5 below the printed edge.
+        self.assert_all_empty("tip", [{"by": 1.5}])
+        self.assert_all_blocked("tip", [{"by": 1}])          # negative control
+
     def test_front_size(self):
         self.assertEqual(self.size("front"), (311.8, 173.3))
         self.assert_all_empty("outside", [{}])       # nothing sticks out past the rounded corners
@@ -101,7 +106,7 @@ class CradleTest(RenderAsserts, unittest.TestCase):
         # With the widest and the thickest adapter in its clamp and strap.
         self.assert_all_empty("removal", [{"probe": 1, "kind": k, **v} for k in ("big", "thick")
                                           for v in ({"stage": "slide"}, {"stage": "pull"}, *({"stage": "swing", "fraction": f / 4} for f in range(5)))])
-        self.assert_all_empty("removal", [{"stage": "pull", "swing": 6}])        # the hand need not find the angle: 6 to 7.5 will do
+        self.assert_all_empty("removal", [{"stage": "pull", "swing": 6.1}])      # the hand need not find the angle: 6.1 to 7.5 will do
         self.assert_all_blocked("removal", [{"stage": "pull", "swing": 3}])      # negative control
 
     def test_docked_tablet_is_held(self):
@@ -111,7 +116,7 @@ class CradleTest(RenderAsserts, unittest.TestCase):
         self.assert_all_empty("held", [{"side": s, "probe": 2, "by": 0} for s in ("left", "right")])      # touches nothing where it rests
 
     def test_captive_while_plugged(self):
-        # Turned by 2 degrees or lifted by 2 mm, the tablet meets the panels' lips or the pads, until well after the plug is out.
+        # Turned by 2 degrees or lifted by 2 mm, the tablet meets the panels' corners or the pads, until well after the plug is out.
         self.assert_all_blocked("captive", [{"slide_at": s, "probe": p} for s in (0, 3.5, 7, 12) for p in (0, 1)])
 
     def test_located_before_the_plug(self):
@@ -119,7 +124,6 @@ class CradleTest(RenderAsserts, unittest.TestCase):
         # The cover has 1 of air behind it until the user adds the shims, hence 1.5 back.
         self.assert_all_blocked("held", [{"side": "right", "slide_at": 9.7, "by": b, "probe": p}
                                          for b, p in ((1, 0), (1, 1), (1, 4), (1.5, 5))])
-        self.assert_all_blocked("held", [{"side": "right", "slide_at": 11, "by": 1, "probe": 4}])      # the lips come first
         self.assert_rejected("the plug must be clear before the swing", travel=7)
 
     def test_crooked_entry(self):

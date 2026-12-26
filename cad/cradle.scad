@@ -33,24 +33,23 @@ module key(i) dbox(keys[i], key_box[0], [tablet_h / 2 - 1, tablet_h / 2 + key_bo
 module key_witness() for (i = [0, 1]) key(i);
 module docked() { tablet(); cover(); key_witness(); }
 
-// Removal: slide left, turn the right end toward the occupant about the ends of the left panel's lips,
+// Removal: slide left, turn the right end toward the occupant about the inner ends of the left panel,
 // then pull along the turned tablet to the right.
-function swing_axis() = [-lip_x(tablet_h / 2), dy(-front_gap), 0];
+function swing_axis() = [-end_x(tablet_h / 2), dy(-front_gap), 0];
 module removal(slide, turn, pull) translate(swing_axis()) rotate([0, 0, -turn])
     translate([pull - slide, 0, 0] - swing_axis()) children();
 
 // ---- Acrylic panels: X, Z as seen from the front ----
 function half_h() = tablet_h / 2 + slit + edge_t;
 module outline(in_x, in_z, r) offset(r, $fn = 48) square([2 * (face[0] - in_x - r), 2 * (half_h() - in_z - r)], center = true);
-function lip_x(z) = tablet_w / 2 - overlap[2] + (half_h() - slot_wall - slot_end - z) / 2;     // slanted ends of the lips
+function end_x(z) = tablet_w / 2 - overlap[1] + (half_h() - slot_wall - slot_end - z) / 2;     // slanted inner ends of the panels
 module panel_2d(side, grow = 0) offset(delta = grow) mirror([side == "left" ? 1 : 0, 0]) intersection() {
     m = slot_wall + slot_end;
-    w = tablet_w / 2;
-    z = tablet_h / 2 - overlap[1];
+    z = half_h() - slot_wall - slot_in[1];      // the printed rim's edge, into which the opening's rounded corners run
     outline(m, m, face[1] - m);
-    offset(1, $fn = 24) offset(-1 - tab_r, $fn = 96) offset(tab_r, $fn = 96) {
-        translate([w - overlap[0], -250]) square([500, 500]);
-        for (s = [0, 1]) mirror([0, s]) polygon([[w, z], [lip_x(z), z], [lip_x(z + 9), z + 9], [w, z + 9]]);
+    offset(1, $fn = 24) offset(-1, $fn = 24) difference() {
+        polygon([for (s = [1, -1], q = s > 0 ? [z + 9, z - 3] : [z - 3, z + 9]) [end_x(q), s * q], [500, -z - 9], [500, z + 9]]);
+        offset(tab_r, $fn = 192) square([tablet_w - 2 * (overlap[0] + tab_r), 2 * (z - tab_r)], center = true);
     }
 }
 module slab(d) translate([0, dy(d[1]), 0]) rotate([90, 0, 0]) linear_extrude(d[1] - d[0]) children();
@@ -59,7 +58,7 @@ module panels() { panel("left"); panel("right"); }
 
 // ---- Printed front: one shape, cut into the body and the top cover at the seam ----
 function rim_d() = -front_gap - acrylic_t - rim_t;
-function rim_x() = [-1, 1] * (tablet_w / 2 - overlap[2] - 2);                         // the rim runs 2 past the panels' inner ends
+function rim_x() = [-1, 1] * (tablet_w / 2 - overlap[1] - 2);                         // the rim runs 2 past the panels' inner ends
 function side_x() = face[0] - shell_t;                                                // side walls' inner face
 module face_block() hull() for (x = [-1, 1], z = [-1, 1])
     translate([x * (face[0] - face[1]), 0, z * (half_h() - face[1])]) rotate([-90, 0, 0]) rotate_extrude($fn = 48)
@@ -196,8 +195,8 @@ module guides_body() {
                 detent_slot();
             }
             // Upright: rear contact along the lower edge, and the floor's stiffness. At the left it slants back just behind the turning cover.
-            translate([0, 0, b]) linear_extrude(low() + 7 - b) polygon([for (p = [[side_x() + 1, rear_d], [x0, rear_d], [x0 - travel - overlap[2] + 1, swing_d()],
-                [-side_x() - 1, swing_d()], [-side_x() - 1, swing_d() + rear_t], [x0 - travel - overlap[2] + 1, swing_d() + rear_t], [x0, rear_d + rear_t], [side_x() + 1, rear_d + rear_t]]) [p[0], dy(p[1])]]);
+            translate([0, 0, b]) linear_extrude(low() + 7 - b) polygon([for (p = [[side_x() + 1, rear_d], [x0, rear_d], [x0 - travel - overlap[1] + 1, swing_d()],
+                [-side_x() - 1, swing_d()], [-side_x() - 1, swing_d() + rear_t], [x0 - travel - overlap[1] + 1, swing_d() + rear_t], [x0, rear_d + rear_t], [side_x() + 1, rear_d + rear_t]]) [p[0], dy(p[1])]]);
             wedge([swing_d(), swing_d() + rear_t], [[-side_x() - 1, b + 1], [-side_x() + 10, b + 1], [-side_x() + 10, low() + 7], [-side_x(), low() + 17], [-side_x() - 1, low() + 17]]);     // eases its corner with the side wall
             translate([0, 0, b]) linear_extrude(low() + 10.65 - b)       // higher at the right end
                 polygon([[r - 10.5, dy(rear_d + rear_t)], [r - 7.9, dy(rear_d)], [r, dy(rear_d)], [r, dy(rear_d + rear_t)]]);

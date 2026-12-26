@@ -28,7 +28,7 @@ From the user's nine photos of 2026-12-24, scaled from the tablet's published si
 
 | Parameter | Value | What replaces it |
 |---|---|---|
-| `corner_r` | 8 | Test piece: where the corner's curve starts. If it is more than 10 from the corner, the right pads must get longer |
+| `corner_r` | 8 | Test piece: where the corner's curve starts. If it is more than 10 from the corner, the right pads must get longer, and the acrylic's corners hold the tablet less than 1.6 before the plug touches (3 at 8, nothing at 12) |
 | `docked_mass` | 700 | Tablet 500 plus 200 for the cover's back and the pen (the user's assumption); weigh |
 | `camera`, `front_camera` | rear camera X -110, Z 62, view cone ±35°; front camera X 0, Z 77 | Measure. Keep-outs for the checks, not evidence of a clear view |
 | `downstream_plug`, `cable_d` | plugs in the adapter's ends 12 × 8 × 24, cables 5 | The cables to be used |
@@ -47,8 +47,8 @@ Microphones are not modelled, because no position is known.
 | `acrylic_t`, `slot_end` | 2; 0.3 | Sheet thickness; air round the panel's edges in the slots |
 | `pad_play` | 0.5 | Upper pads above the tablet's metal edge |
 | `rear_d` | 11 | Rear contacts, 0.5 behind the thickest cover expected; felt takes up the rest |
-| `overlap`, `tab_r` | 5, 2.5, 16; 8 | Each panel over the glass: 5 at the side, 2.5 at the lips along the top and bottom edge, which reach 16 in; radius of the opening's corners. The glass's black border is about 8.4 wide |
-| `travel`, `swing` | 23, 7.5° | Slide to the left, then turn about the ends of the left panel's lips; 6° is enough |
+| `overlap`, `tab_r` | 5, 16; 15 | Each panel over the glass: 5 at the side; its ends at the top and bottom reach 16 in. Radius of the opening's corners, which run into the printed edge: a smaller one holds the tablet too late (8: after the plug), a larger one hides the picture's corners from the side. The glass's black border is about 8.4 wide |
+| `travel`, `swing` | 23, 7.5° | Slide to the left, then turn about the inner ends of the left panel; 6.1° is enough |
 | `detent` | bump 1.65 above the tablet's lower edge | Calculated 4 to 7 N, hot to cold |
 | `neck_min`, `neck_w`, `neck_d` | 2.5; 12 × 4.8 | Shortest and largest adapter neck between body and tablet |
 | `tenon`, `top_joint`, `top_snap` | 0.15 a side; 0.2 play; 0.8 barb | Top cover's joints |

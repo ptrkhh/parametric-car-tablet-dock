@@ -45,7 +45,8 @@ if (check == "values") {
 }
 else if (check == "panel") panel(side);
 else if (check == "mirrored") linear_extrude(1) difference() { panel_2d(side); offset(delta = eps) mirror([1, 0]) panel_2d(side == "left" ? "right" : "left"); }
-else if (check == "picture") linear_extrude(1) intersection() { union() { panel_2d("left"); panel_2d("right"); } square([picture[0] + 2 * by, picture[1] + 2 * by], center = true); }
+else if (check == "picture") linear_extrude(1) intersection() { union() { panel_2d("left"); panel_2d("right"); } offset(r = by) square(picture, center = true); }
+else if (check == "tip") linear_extrude(1) intersection() { union() { panel_2d("left"); panel_2d("right"); } square([226, 2 * (half_h() - slot_wall - slot_in[1] - by)], center = true); }
 else if (check == "front") { printed(); sheets(); }
 else if (check == "outside") difference() { printed(); slab([-50, 200]) outline(-0.02, -0.02, face[1]); }
 else if (check == "panels_clear") intersection() { sheets(); printed(); }

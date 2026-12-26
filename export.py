@@ -29,8 +29,8 @@ VIEWS = [
     ("low-down", "600,-190,110,0,115,0", {"pitch_deg": -15}),
     ("high-up", "820,-260,190,0,115,85", {"height_mm": 115, "pitch_deg": 15}),
     ("removal-1", "260,-600,430,20,50,25", {"slide_mm": 23}),
-    ("removal-2", "260,-600,430,20,50,25", {"slide_mm": 23, "release_yaw_deg": 8}),
-    ("removal-3", "300,-680,480,60,40,10", {"slide_mm": 23, "release_yaw_deg": 8, "pull_mm": 150}),
+    ("removal-2", "260,-600,430,20,50,25", {"slide_mm": 23, "release_yaw_deg": 7.5}),
+    ("removal-3", "300,-680,480,60,40,10", {"slide_mm": 23, "release_yaw_deg": 7.5, "pull_mm": 150}),
     ("feet-angles", "560,780,330,0,95,5", {"foot_roll": [15, -15, 10.6], "foot_pitch": [-15, 15, -10.6]}),
 ]
 

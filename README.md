@@ -85,7 +85,7 @@ Open `cad/dock.scad` in OpenSCAD; the Front view is the occupant's view. Overrid
 | `foot_pitch`, `foot_roll` | `[left, right, rear]`, ±15 each, the rear one 15 in any one direction | Pad angles on their ball joints, to match the dashboard's slope |
 | `rear_reach` | ≥ 85, default 85 | Middle of the weights behind the front feet, the rear foot 7 further; a longer tail needs fewer weights and more filament |
 
-Example: `openscad -D height_mm=115 -D pitch_deg=15 -D slide_mm=23 -D release_yaw_deg=8 cad/dock.scad`
+Example: `openscad -D height_mm=115 -D pitch_deg=15 -D slide_mm=23 -D release_yaw_deg=7.5 cad/dock.scad`
 
 Invalid values stop the render with an assertion message.
 
@@ -133,7 +133,7 @@ Print first: the [test pieces](docs/test-pieces.md), and `slide_sample` (the rai
 | Acrylic, 2 mm glossy black, laser cut from `panels.dxf` | 2 panels | Left and right of the screen, 42.7 × 168.7 mm each, the same outline mirrored; the file is in mm. Measure the sheet first: if it is not 2.0 thick, set `acrylic_t` before the cradle is printed. Clean the edges with soapy water, not alcohol |
 | Foam tape, double-sided acrylic foam, 1 mm | about 80 mm | On the clamp's two upright faces |
 | Strapping tape with glass fibres, about 12 mm | one turn | Round adapter and clamp; it holds the adapter when the tablet is pulled off the plug |
-| Slippery tape (PTFE or UHMW), at most 0.25 mm | a strip | Where the glass runs: the inner edges of both panels and their lips at the four corners |
+| Slippery tape (PTFE or UHMW), at most 0.25 mm | a strip | Where the glass runs: the inner edges of both panels with their rounded corners |
 | Thin adhesive felt | a strip | Rear contacts, and behind the panels in their slots if they rattle |
 | Stick-on steel wheel weights | up to about 1,590 g | Half on each side of the tail, 48 × 80 mm each, stacked up to 48 mm high, the lane for the hex key left free; none needed for balance where the rear support is fitted |
 
