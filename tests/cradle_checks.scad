@@ -17,6 +17,7 @@ by = 2;           // mm a probe moves the tablet
 E = 1500;         // MPa, for the detent
 barbs = true;     // the top cover's snap barbs
 pull_out = 320;   // mm, takes the tablet clear of the dock
+picture = [236.9, 148.1];     // the tablet's picture: 11 inch, 16:10
 eps = 0.01;       // parts are moved or shrunk by this where faces touch
 
 validate_cradle();
@@ -43,6 +44,8 @@ if (check == "values") {
     cube(1);
 }
 else if (check == "panel") panel(side);
+else if (check == "mirrored") linear_extrude(1) difference() { panel_2d(side); offset(delta = eps) mirror([1, 0]) panel_2d(side == "left" ? "right" : "left"); }
+else if (check == "picture") linear_extrude(1) intersection() { union() { panel_2d("left"); panel_2d("right"); } square([picture[0] + 2 * by, picture[1] + 2 * by], center = true); }
 else if (check == "front") { printed(); sheets(); }
 else if (check == "outside") difference() { printed(); slab([-50, 200]) outline(-0.02, -0.02, face[1]); }
 else if (check == "panels_clear") intersection() { sheets(); printed(); }

@@ -20,7 +20,7 @@ Two small pieces of the new dock, to try with the real tablet, cover and adapter
 
 1. Cut open the thin skin that closes the slot under the clamp's shelf.
 2. Slide the panels into their slots from above. Click the top cover onto the left piece; its two hooks are pushed outward from behind to let go.
-3. Put slippery tape on the back of the right panel's lower corner tab, only on the 4 next to the rim, and on the left panel's inner edge.
+3. Put slippery tape on the back of both panels where they lie over the glass: along the inner edge and on the narrow lips at the corners.
 4. Lay the tablet in the right piece, about 2 cm to the left of its place. Hold the adapter in place from behind and slide the tablet right onto its plug. Do not plug the adapter in first: a wide one would hit the panel on the way in.
 5. Put foam tape on the clamp's two upright faces. Slide the clamp in from behind until both faces touch the adapter. Slide a washer and the nut in under the shelf from its open end, between the two struts; the slot keeps the nut from turning. The other washer goes under the bolt's head. Tighten.
 6. Slide the tablet off to the left. Take out the bolt, then clamp and adapter as one piece. Wrap the strapping tape once around both, between the plug and the clamp's top, and overlap it. The tape must be flat: in front there is only about half a millimetre.
@@ -41,7 +41,7 @@ Two small pieces of the new dock, to try with the real tablet, cover and adapter
 | Cover against the rear contacts | play | `cover_d`, `rear_d` |
 | Pull the tablet left with a luggage scale, with and without the plug | kg | `detent` |
 | Power key while sliding | clear or touching | `keys` |
-| One hour at 70 °C, then hang for one minute: 4 kg on the right corner tab, 4 kg on the left panel's inner edge, 1 cm above its lower end | held, bent, broke | slots |
+| One hour at 70 °C, then hang for one minute: 4 kg on the right panel's lower lip, 4 kg on the left panel's inner edge, 1 cm above its rounded corner | held, bent, broke | slots |
 | Same heat, cables attached, tablet out; then dock | does the plug still find the port by itself, did tape or strap slip | clamp |
 
 The one minute is on purpose: these loads stand for a hand's pull, not for a weight that stays.

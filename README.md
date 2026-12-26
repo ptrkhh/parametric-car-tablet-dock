@@ -1,6 +1,6 @@
 # Parametric car tablet dock
 
-OpenSCAD model of a dashboard dock for a Samsung Galaxy Tab S7 (SM-T875) in landscape, USB-C on the occupant's right. The tablet keeps the back half of its Book Cover Keyboard on, stylus included. The front is flush: two laser-cut panels of 2 mm glossy black acrylic, 0.3 mm in front of the glass, sit in printed slots left and right of the screen.
+OpenSCAD model of a dashboard dock for a Samsung Galaxy Tab S7 (SM-T875) in landscape, USB-C on the occupant's right. The tablet keeps the back half of its Book Cover Keyboard on, stylus included. The front is flush: two laser-cut panels of 2 mm glossy black acrylic, 0.3 mm in front of the glass, sit in printed slots left and right of the screen. They mirror each other and frame it with rounded corners.
 
 The tablet slides 23 mm to the left to unplug, turns its right end toward the occupant, and pulls out to the right, toward the driver in a right-hand-drive car. Any slim USB-C audio adapter fits: one clamp on one bolt is set once, with the tablet docked, so the plug's place does not depend on a measurement. Height adjusts 115 mm in 2.5 mm steps and pitch ±15° in 5° steps, both locked by one bolt. Three tape feet on ball joints tilt 15° in every direction.
 
@@ -17,7 +17,7 @@ Because the screen hangs ahead of the front feet, the dock on its own tips forwa
 
 The only screws are five identical M5 × 35 bolts: one locks height and pitch, one holds the adapter's clamp, and one pinches each foot's ball socket. The print service charges by grams of filament, supports included, so every part is shaped to print with next to no supports and is sized by stress analysis ([docs/validation.md](docs/validation.md)).
 
-**Status: unqualified prototype.** The geometry checks pass for the declared inputs, most of them read from photos, not measured. In the stress analysis every part stays within half its assumed strength in a hot car, some of them only just. At one spot of the rim beside the left panel a finer model leaves a margin of about 1.2, not 2, for a 2 kg pull on that screen corner; a test piece decides there. A first version (git tag `v1`) was printed in PLA and tried by hand; its shortcomings led to this one, of which nothing has been printed yet. The [test pieces](docs/test-pieces.md) come first. This is not a production-ready, universal-fit, damage-free-removal, crash-safe or road-qualified design. Crash retention is not designed or tested: in a collision the tablet or dock may detach and strike occupants. Without the weights on the shelf the rear foot's tape is pulled upward all the time, even when parked. See [docs/validation.md](docs/validation.md) for what is and is not established.
+**Status: unqualified prototype.** The geometry checks pass for the declared inputs, most of them read from photos, not measured. In the stress analysis every part stays within half its assumed strength in a hot car, some of them only just. The tightest spots are the necks of the front feet; at the rim beside the left panel a test piece decides. A first version (git tag `v1`) was printed in PLA and tried by hand; its shortcomings led to this one, of which nothing has been printed yet. The [test pieces](docs/test-pieces.md) come first. This is not a production-ready, universal-fit, damage-free-removal, crash-safe or road-qualified design. Crash retention is not designed or tested: in a collision the tablet or dock may detach and strike occupants. Without the weights on the shelf the rear foot's tape is pulled upward all the time, even when parked. See [docs/validation.md](docs/validation.md) for what is and is not established.
 
 ## Renderings
 
@@ -130,10 +130,10 @@ Print first: the [test pieces](docs/test-pieces.md), and `slide_sample` (the rai
 |---|---|---|
 | M5 × 35 socket head (ISO 4762) with DIN 934 nut | 5 | Height and pitch (1), adapter's clamp (1), foot sockets (3) |
 | DIN 125 M5 washer (10 OD × 1) | 6 | One under each head; at the clamp also one at the nut |
-| Acrylic, 2 mm glossy black, laser cut from `panels.dxf` | 2 panels | Left and right of the screen, 31.7 × 168.7 and 44.7 × 168.7 mm; the file is in mm. Measure the sheet first: if it is not 2.0 thick, set `acrylic_t` before the cradle is printed. Clean the edges with soapy water, not alcohol |
+| Acrylic, 2 mm glossy black, laser cut from `panels.dxf` | 2 panels | Left and right of the screen, 42.7 × 168.7 mm each, the same outline mirrored; the file is in mm. Measure the sheet first: if it is not 2.0 thick, set `acrylic_t` before the cradle is printed. Clean the edges with soapy water, not alcohol |
 | Foam tape, double-sided acrylic foam, 1 mm | about 80 mm | On the clamp's two upright faces |
 | Strapping tape with glass fibres, about 12 mm | one turn | Round adapter and clamp; it holds the adapter when the tablet is pulled off the plug |
-| Slippery tape (PTFE or UHMW), at most 0.25 mm | a strip | Where the glass runs: the right panel's corner tabs and the left panel's inner edge |
+| Slippery tape (PTFE or UHMW), at most 0.25 mm | a strip | Where the glass runs: the inner edges of both panels and their lips at the four corners |
 | Thin adhesive felt | a strip | Rear contacts, and behind the panels in their slots if they rattle |
 | Stick-on steel wheel weights | up to about 1,590 g | Half on each side of the tail, 48 × 80 mm each, stacked up to 48 mm high, the lane for the hex key left free; none needed for balance where the rear support is fitted |
 

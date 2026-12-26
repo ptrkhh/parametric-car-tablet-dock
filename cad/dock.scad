@@ -303,7 +303,7 @@ module top_filler() {
 // patch is [name, box, direction of the dock's push on the tablet, free gap]), where other loads act, what the pads stand on.
 function fea_box(x, d, z) = [[x[0], dy(d[0]), z[0]], [x[1], dy(d[1]), z[1]]];
 function fea_data() = let(e = 0.3, w = tablet_w / 2, h = tablet_h / 2, a = adapter_size(adapter_kind), cx = clamp_xy(a)[0], b = -half_h(),
-    glass = span(-front_gap, e), rear = span(rear_d, e), tab = [overlap[3] + 0.5, h - 0.1]) [
+    glass = span(-front_gap, e), rear = span(rear_d, e)) [
     ["tablet", [tablet_w, tablet_t, tablet_h, docked_mass]],
     ["pose", [lift0() + height_mm, nominal_pitch + pitch_deg, pivot[0], pivot_z()]],
     ["pads", [for (s = [-1, 1, 0]) [foot_xf(s), foot_yf(s), pad[0] / 2, pad[1] / 2]]],
@@ -325,7 +325,8 @@ function fea_data() = let(e = 0.3, w = tablet_w / 2, h = tablet_h / 2, a = adapt
     ["bezel", fea_box([w + 13, face[0] - 2], [rim_d() - e, 0], [-12, 12])],
     ["regions", [["rail", fea_box([-7.05, 7.05], [rear_d - 0.1, 60], [b + floor_plate[0], rail_top() - tenon[0]]), 1],
         ["floor", fea_box([-200, 200], [-10, 60], [b - 1, b + floor_plate[0]]), 0.96],
-        ["upright", fea_box([-142, w], [rear_d - 0.1, rear_d + rear_t + 0.1], [b + floor_plate[0], b + upright_h[0] + 1]), 1],
+        ["upright", fea_box([swing_axis()[0], side_x() - 0.1], [rear_d - 0.1, rear_d + rear_t + 0.1], [b + floor_plate[0], b + upright_h[0] + 1]), 1],
+        ["upright L", fea_box([-side_x() + 0.1, swing_axis()[0]], [rear_d - 0.1, swing_d() + rear_t + 0.1], [b + floor_plate[0], low() + 17.1]), 1],
         ["bay", fea_box([bay_strut[0] - 1, side_x() - 1.6], [strut_d()[0][0] - 0.1, strut_d()[1][1] + 0.1], [b + floor_plate[0], clamp_z[0] - 0.4]), 1],
         ["clamp", fea_box([cx - 14, cx + 4], [port_d, 50], [clamp_z[0] + 0.5, clamp_z[2] + 1]), 1],
         ["left", fea_box([-200, -side_x() + 0.1], [-front_gap - acrylic_t, 40], [b + 11, seam[1]]), 1],
@@ -342,9 +343,9 @@ function fea_data() = let(e = 0.3, w = tablet_w / 2, h = tablet_h / 2, a = adapt
         [for (x = [-110, -50, 50, 115]) [str("rear ", x), fea_box(span(x, 8), rear, [-h + 4, -h + 8]), [0, -1, 0], 0]],
         [for (z = [-60, -25, 30]) [str("spine ", z), fea_box([-7, 7], rear, span(z, 8)), [0, -1, 0], 0]],
         [["rear top", fea_box([78, 119], rear, [66, 77]), [0, -1, 0], 0]],
-        [for (s = [-1, 1]) [str("tab ", s < 0 ? "bottom" : "top"), fea_box([w - overlap[2] + 1, w], glass, s < 0 ? [-tab[1], -tab[0]] : tab), [0, 1, 0], front_gap]],
-        [for (z = [-73, -45, 0, 45, 73]) [str("left edge ", z), fea_box([-w, -w + overlap[0]], glass, span(z, 8)), [0, 1, 0], front_gap]],
-        [for (z = [-60, 0, 60]) [str("right edge ", z), fea_box([w - overlap[1], w], glass, span(z, 12)), [0, 1, 0], front_gap]],
+        [for (s = [-1, 1], t = [-1, 1]) [str("lip ", s < 0 ? "left " : "right ", t < 0 ? "bottom" : "top"),
+            fea_box(span(s * (w - overlap[2] + 6.5), 3.5), glass, span(t * (h - overlap[1] / 2), overlap[1] / 2 - 0.2)), [0, 1, 0], front_gap]],
+        [for (s = [-1, 1], z = [-73, -45, 0, 45, 73]) [str(s < 0 ? "left" : "right", " edge ", z), fea_box(span(s * (w - overlap[0] / 2), overlap[0] / 2), glass, span(z, 8)), [0, 1, 0], front_gap]],
         [for (z = [[-h + 1, -70], [70, h - 1]]) [str("stop ", z[0] < 0 ? "bottom" : "top"), fea_box(span(w, e), [0.4, 6.1], z), [-1, 0, 0], 0]],
         [["catch", fea_box([detent_x[0], detent_x[1]], [detent_air[0] - 0.1, detent_air[0] + detent[1] + 0.1], [b - e, b + detent[2] + e]), [1, 0, 0], 0]],
         [for (z = [-50, 0, 50]) [str("slide stop ", z), fea_box(span(-face[0] + slot_wall + slot_in[0], e), [0, tablet_t], span(z, 8)), [1, 0, 0], 0]])]];

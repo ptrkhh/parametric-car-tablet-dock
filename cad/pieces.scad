@@ -8,7 +8,7 @@ sample_z = 38;           // top of the USB side's piece
 
 // Two outlines side by side, 5 apart, seen from the front, centred for the PDF's page.
 module panel_pair() {
-    move = (tablet_w - overlap[0] - overlap[2] - 5) / 2;
+    move = (tablet_w - 2 * overlap[2] - 5) / 2;
     translate([move, 0]) children(0);
     translate([-move, 0]) children(1);
 }
