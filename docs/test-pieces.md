@@ -33,7 +33,7 @@ Two small pieces of the new dock, to try with the real tablet, cover and adapter
 |---|---|---|
 | Measure the acrylic at three places | thickness | `acrylic_t` |
 | Measure the left piece's height; move the bare tablet up and down in it | mm; loose, good, tight | shrinkage, `pad_play` |
-| Hold a ruler along two edges of the bare tablet's corner | how far from the corner the curve starts | `corner_r` |
+| Hold a ruler along two edges of the bare tablet's corner | how far from the corner the curve starts; 9.5 expected | `corner_r` |
 | Push the panels into their slots | loose, good, tight; in depth or along the edges | `acrylic_t`, `slot_end` |
 | Tablet in: glass to acrylic | gap | `front_gap` |
 | Plug in the port | straight, or off by how much, which way | `port_d` |

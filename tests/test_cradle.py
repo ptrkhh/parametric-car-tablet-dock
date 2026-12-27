@@ -120,9 +120,9 @@ class CradleTest(RenderAsserts, unittest.TestCase):
         self.assert_all_blocked("captive", [{"slide_at": s, "probe": p} for s in (0, 3.5, 7, 12) for p in (0, 1)])
 
     def test_located_before_the_plug(self):
-        # 9.7 before the seat, 3 before the plug touches: the right end is already guided up, down, forward and back.
+        # 8.6 before the seat, 1.9 before the plug touches: the right end is already guided up, down, forward and back.
         # The cover has 1 of air behind it until the user adds the shims, hence 1.5 back.
-        self.assert_all_blocked("held", [{"side": "right", "slide_at": 9.7, "by": b, "probe": p}
+        self.assert_all_blocked("held", [{"side": "right", "slide_at": 8.6, "by": b, "probe": p}
                                          for b, p in ((1, 0), (1, 1), (1, 4), (1.5, 5))])
         self.assert_rejected("the plug must be clear before the swing", travel=7)
 

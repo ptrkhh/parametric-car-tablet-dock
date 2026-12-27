@@ -17,7 +17,7 @@ Removal: slide 23 to the left, turn the right end 7.5° toward the occupant abou
 | `test_top_cover`, `test_top_cover_ties_to_the_rail` | Goes on from above, clicks at both ends, is held; its blocks sit in the rail's open end |
 | `test_removal_path`, `test_removal_pose_leaves_to_the_front_right` | The whole path is clear for tablet, cover, hinge, stylus pocket and keys, with the largest adapters in place |
 | `test_docked_tablet_is_held`, `test_captive_while_plugged` | Up, down, forward, back and right are blocked while docked; while the plug is in, the tablet can neither turn 2° nor lift 2 |
-| `test_located_before_the_plug`, `test_crooked_entry` | The right end is guided before the plug touches, in front by the panel's rounded corners from about 10 before its seat on, 3 before the plug, and nothing blunt stands in the way of a crooked entry |
+| `test_located_before_the_plug`, `test_crooked_entry` | The right end is guided before the plug touches, in front by the panel's rounded corners from 8.7 before its seat on, 2 before the plug, and nothing blunt stands in the way of a crooked entry |
 | `test_detent` | By beam formula: holds 4 N at 70 °C, lets go by 7 N cold, stress and strain within the limits |
 | `test_views_and_keys_open`, `test_picture_stays_visible`, `test_openings`, `test_rear_camera_view` | Picture, also from 40° to any side, front and rear camera, speakers and keys stay free, at their assumed places |
 | `test_adapter_goes_in_from_behind`, `test_cables_have_room`, `test_clamp_reaches_every_adapter`, `test_adapter_held` | Six example adapters from 6 × 4 to 17 × 8 and 15 × 15: way in with the tablet at its left end, cables, clamp, bolt, nut, washers and key are clear, and the clamp touches the body on both faces |

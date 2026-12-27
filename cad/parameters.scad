@@ -19,7 +19,7 @@ tablet_h = 165.3;       // Z, landscape height
 docked_mass = 700;      // g, with the cover's back and the pen
 
 // ---- Tablet features (unmeasured) ----
-corner_r = 8;           // PROVISIONAL outline corner radius
+corner_r = 9.5;         // outline corner radius, measured on Samsung's straight front and back pictures (9.3 to 9.65)
 usb_z = 0;              // PROVISIONAL USB-C centre height from tablet centre, on the right edge
 usb_marker = [9, 3.5];  // port recess in the reference tablet (Z, depth), not a fit dimension
 camera = [-110, 62];             // rear camera centre X, Z
@@ -65,7 +65,7 @@ pad_d = [0.25, 2.6, 3, 5];    // depths: start of all, end of the lower left, th
 lead_in = 30;                 // slope of the chamfers that lead the tablet in
 rear_d = 11;                  // rear contacts
 rear_t = 2.5;                 // their upright's thickness
-detent = [19.3, 4.5, 3.5, 1.65, 0.2]; // tongue length, width, thickness, bump height above the tablet's lower edge, preload
+detent = [19.3, 4.5, 3.5, 1.75, 0.2]; // tongue length, width, thickness, bump height above the tablet's lower edge, preload
 detent_x = [-142.8, -121.4];  // tongue: root, tip
 detent_air = [1.8, 0.4, 0.6]; // its front face's depth, air in front, air behind and at the tip
 detent_fea = [4.6, 0.0066];   // this tongue in fea.py: stiffness in N/mm at E 1500, strain per mm; redo when `detent` changes
