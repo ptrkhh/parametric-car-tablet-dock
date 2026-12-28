@@ -58,12 +58,12 @@ module at_pivot() translate([0, pivot[0], pivot_z()]) children();
 
 // Ring of face teeth about the X axis, every flank through [mid, 0, 0] (Hirth form).
 // Material lies on the -X side of the toothed surface, down to x = base; `odd` selects tips.
-// The ring's inner and outer rims slope away to the base at the printable overhang, so the
-// ring prints on a wall without support.
+// The ring's inner and outer rims slope away to the base, 5 degrees steeper than the flanks, because
+// slicers support the corners where two slopes of `overhang` meet.
 module face_teeth(mid, base, odd) if (teeth) {
     n = 2 * round(360 / pitch_step);
     k = teeth_k();
-    d = [for (r = teeth_r) (mid + k * r - base) * tan(overhang)];
+    d = [for (r = teeth_r) (mid + k * r - base) / tan(overhang - 5)];
     pts = [for (j = [0 : n - 1], p = [0 : 3]) let(
         a = j * 360 / n, r = teeth_r[p % 2] + (p < 2 ? 0 : p == 2 ? -d[0] : d[1]),
         x = p < 2 ? mid + ((j % 2 == 1) == odd ? k : -k) * teeth_r[p % 2] : base)
@@ -171,10 +171,11 @@ module tape_foot() {
 function pinch_z() = -rb() * sin(socket[2]) + pinch[5] + (pinch[4] - pinch[5]) / 2;  // bolt axis above the ball centre
 module socket_body() {
     zb = -rb() * sin(socket[2]);
+    c = pinch[5] * tan(overhang - 8);      // chamfer; at `overhang` its corners would get supports
     translate([0, 0, zb]) cylinder(r = socket_r(), h = rb() * sin(socket[3]) - zb, $fn = 48);
     hull() {
-        box([pinch[2] - pinch[1] / 2, pinch[2] + pinch[1] / 2 - pinch[5] * tan(overhang)],
-            span(0, pinch[0] / 2 - pinch[5] * tan(overhang)), [zb, zb + 0.01]);
+        box([pinch[2] - pinch[1] / 2, pinch[2] + pinch[1] / 2 - c],
+            span(0, pinch[0] / 2 - c), [zb, zb + 0.01]);
         box(span(pinch[2], pinch[1] / 2), span(0, pinch[0] / 2), [zb + pinch[5], zb + pinch[4]]);
     }
 }

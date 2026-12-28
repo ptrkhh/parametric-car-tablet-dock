@@ -265,7 +265,7 @@ module bay(skin) {
             plate_xz([dy(d[0] - 4), dy(d[1] + 2)]) let(s = side_x(), t = 1.5) polygon([[s + 0.5, z - 12], [s, z - 12], [s - t, z - 12 + t / tan(overhang)], [s - t, clamp_z[0] + 15], [s + 0.5, clamp_z[0] + 15]]);
             // The nut slides between the ribs, which keep it from turning; above it they leave room for a washer.
             for (y = [[d[0], clamp_bolt_at[1] - m5[1] / 2], [clamp_bolt_at[1] + m5[1] / 2, d[1]]]) plate_xz([dy(y[0]), dy(y[1])])
-                polygon([[x[0], z + 0.1], [x[1], z + 0.1], [x[1], z - 2 - (x[1] - x[0]) / tan(overhang)], [x[0] + 4 * tan(overhang), z - 6], [x[0], z - 6]]);
+                polygon([[x[0], z + 0.1], [x[1], z + 0.1], [x[1], z - 2 - (x[1] - x[0]) / tan(overhang)], [x[0], z - 2]]);
         }
         dbox([bolt_x()[0] - r, bolt_x()[1] + r], span(clamp_bolt_at[1], m5[0] / 2), [z + skin, clamp_z[0] + 1]);
         dbox([x[0] - 1, bolt_x()[1] + washer5[0] / 2 + 0.3], span(clamp_bolt_at[1], washer5[0] / 2 + 0.2), [z - washer5[1] - 0.3, z]);   // washer above the nut
@@ -300,8 +300,10 @@ module clamp_bolt(a, gap = 0) translate([clamp_xy(a)[0] - clamp_bolt_at[0], dy(c
 function rail_y() = [dy(rear_d), pivot[0] + joint_w / 2];
 function rail_z() = [pivot[1] - height_travel - cheek_r, pivot[1] + cheek_r];    // rack zone
 function rail_top() = half_h() - shell_t - 0.3;
+// Hollow cells between the walls and cross webs. The first web stands just behind the front wall of the part above the pen
+// pocket, which would otherwise start in the air.
 function rail_cells() = let(t = rail[3], a = rail_y()[0] + rail[2], s = pivot[0] - m5[0] / 2, e = pivot[0] + m5[0] / 2,
-    m = (a + s - t) / 2) [[a, m - t / 2], [m + t / 2, s - t], [s, e], [e + t, rail_y()[1] - rail[1]]];
+    m = dy(pen_cut[0]) + rail[2] + t) [[a, m - t / 2], [m + t / 2, s - t], [s, e], [e + t, rail_y()[1] - rail[1]]];
 // Rail from the side: its front steps back behind the hinge and the pen pocket, its foot clears the dashboard's nose.
 module rail_side(top) {
     b = -half_h();
@@ -333,9 +335,9 @@ module rail() difference() {
             plate_yz([0, rail[0]]) rail_side(rail_top());
         }
     }
-    // Slot with a pointed top, so it prints without support.
+    // Slot with a pointed top, so it prints without support, also where the rack's ridges cross it.
     plate_yz(span(0, rail[0])) let(r = m5[0] / 2, z0 = pivot[1] - height_travel - r, z1 = pivot[1] + r)
-        polygon([[pivot[0] - r, z0], [pivot[0] + r, z0], [pivot[0] + r, z1], [pivot[0], z1 + r / tan(overhang)], [pivot[0] - r, z1]]);
+        polygon([[pivot[0] - r, z0], [pivot[0] + r, z0], [pivot[0] + r, z1], [pivot[0], z1 + r / tan(25)], [pivot[0] - r, z1]]);
 }
 module back() {
     b = -half_h();
