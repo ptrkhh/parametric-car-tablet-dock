@@ -129,9 +129,9 @@ washer5 = [10, 1];         // M5 washer OD, thickness
 // ---- Standard base: box-girder bridge and three identical ball feet (PROVISIONAL; no dashboard measured) ----
 foot_spacing = 140;        // between the front feet's ball centres (X)
 foot_y = 131;              // front feet centre line (installed Y), behind the swept cradle
-pad = [50, 70, 2.4];       // flat tape pad X, Y, plate thickness
+pad = [50, 70, 1.6];       // flat tape pad X, Y, plate thickness
 pad_r = 8;                 // pad corner radius
-pad_rib = [1.6, 5];        // pad stiffening ribs: thickness, height at the neck
+pad_rib = [3.2, 5.8];      // pad stiffening ribs, which spread the neck's load over the tape: thickness, height at the neck
 foot_pitch = [0, 0, 0];    // [left, right, rear] about X; + raises the pad's inward (+Y) edge
 foot_roll = [0, 0, 0];     // [left, right, rear] about Y; + lowers the pad's occupant-right (+X) edge
 foot_range = 15;           // ± per axis; the rear foot, under the tail, 15 in any one direction
