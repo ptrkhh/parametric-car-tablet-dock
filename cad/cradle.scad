@@ -113,15 +113,16 @@ function joint_d() = let(a = top_joint[0] + top_joint[1], b = a + top_peg[1] + 2
 function pocket_x() = side_x() - top_joint[2] - top_snap[0] - top_snap[2] - 0.2;       // inner wall's face; the barb needs room to pass
 module joint_sockets() {
     x0 = pocket_x() - shell_t;
-    z = seam[1] - top_snap[3];
     d = joint_d();
-    y = [dy(top_joint[0]), dy(d[1][1] + top_joint[1])];
     drop = (side_x() - x0) / tan(overhang);
+    y = [top_joint[0], d[0][1], d[1][1] + top_joint[1]];
+    bottom = [seam[1] - top_peg[2] - 1.5, seam[1] - top_snap[3] - 4];      // under the peg, under the snap tongue
     difference() {
-        plate_xz(y) polygon([[x0, seam[1]], [side_x() + 1, seam[1]], [side_x() + 1, z - 4 - drop], [side_x(), z - 4 - drop], [x0, z - 4]]);
+        for (i = [0, 1]) plate_xz([dy(y[i]) - 0.1 * i, dy(y[i + 1])])
+            polygon([[x0, seam[1]], [side_x() + 1, seam[1]], [side_x() + 1, bottom[i] - drop], [side_x(), bottom[i] - drop], [x0, bottom[i]]]);
         dbox([pocket_x(), side_x()], d[0], [seam[1] - top_peg[2] - 0.3, 100]);
         dbox([pocket_x(), side_x()], d[1], [0, 100]);
-        dbox([0, side_x()], d[1], [0, z]);
+        dbox([0, side_x()], d[1], [0, seam[1] - top_snap[3]]);
     }
 }
 module joint_tongues(barbs) {
