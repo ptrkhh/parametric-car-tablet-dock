@@ -250,10 +250,10 @@ module bridge() {
     difference() {
         union() {
             difference() { girders(false); girders(true); }
-            // Centre web under the wide roofs of the hub and the tail's first part.
+            // Thin centre web: the wide roofs of the hub and the tail's first part are printed on it. It carries little.
             intersection() {
                 girders(false);
-                box(span(mean(hx), tube[0] / 2), [fork_foot[0], mean(tail_y())], [0, 100]);
+                box(span(mean(hx), tube[2] / 2), [fork_foot[0], mean(tail_y())], [0, 100]);
             }
             shelf_plate();
             if (girder_h[5] > 0) beam_fillets();

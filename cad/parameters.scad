@@ -138,7 +138,7 @@ ball = [16, 17, 12.4];      // ball diameter, ball centre above the pad plane, n
 socket = [0.15, 4, 18, 40]; // split socket: radial clearance, wall at the equator, grip below and above the equator (degrees of latitude)
 pinch = [30, 11, 13.5, 2, 16.5, 5.5]; // socket clamp bar: length (the M5 joint), width, bolt axis from the ball centre, slit, height, bottom chamfer
 nose_gap = 10;             // dashboard nose allowance: nothing below the pad plane within this of the pads' front edge
-tube = [3.2, 16];          // hollow girders: wall, width of the cross beam and of the tail end
+tube = [3.2, 16, 1.2];     // hollow girders: wall, width of the cross beam and of the tail end, web under the wide roofs
 girder_h = [28, 30, 16, 22, 10, 11]; // girder heights: hub, tail root, tail end, cross beam at the hub, at the feet;
                            // leg of the fillets between the cross beam and the hub
 // The screen hangs ahead of the front feet, so the dock tips forward. A tail carries a third foot at its
