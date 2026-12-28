@@ -85,7 +85,7 @@ module front() intersection() {
         }
         // Behind the glass: thin walls round the outside, thicker where the panels rest.
         difference() {
-            slab([0, face[2]]) difference() { outline(-1, -1, face[1]); outline(shell_t, shell_t, face[1] - shell_t); }
+            slab([0, face[2]]) difference() { outline(-1, -1, face[1]); outline(shell_t, top_t, face[1] - shell_t); }
             dbox([-face[0] + face[1], face[0] - face[1]], [top_joint[0], 100], [-100, 0]);           // open below behind the floor
         }
         slab([0, 4]) difference() { outline(-1, -1, face[1]); outline(edge_t, edge_t, face[1] - edge_t); }
@@ -299,7 +299,7 @@ module clamp_bolt(a, gap = 0) translate([clamp_xy(a)[0] - clamp_bolt_at[0], dy(c
 // ---- Back ----
 function rail_y() = [dy(rear_d), pivot[0] + joint_w / 2];
 function rail_z() = [pivot[1] - height_travel - cheek_r, pivot[1] + cheek_r];    // rack zone
-function rail_top() = half_h() - shell_t - 0.3;
+function rail_top() = half_h() - top_t - 0.3;
 // Hollow cells between the walls and cross webs. The first web stands just behind the front wall of the part above the pen
 // pocket, which would otherwise start in the air.
 function rail_cells() = let(t = rail[3], a = rail_y()[0] + rail[2], s = pivot[0] - m5[0] / 2, e = pivot[0] + m5[0] / 2,
@@ -383,23 +383,23 @@ module cable_clip() {
 module top_tie() {
     t = half_h();
     y = [for (p = [[-top_plate[1], face[2] - 3], [-2 * rail[0], top_plate[0]], [2 * rail[0], top_plate[0]], [top_plate[1], face[2] - 3]]) [p[0], dy(p[1])]];
-    translate([0, 0, t - shell_t]) linear_extrude(shell_t) polygon(y);
+    translate([0, 0, t - top_t]) linear_extrude(top_t) polygon(y);
     e = top_plate[4];
     intersection() {
         translate([0, 0, t - 20]) linear_extrude(19) difference() {
             polygon(y);
             offset(delta = -top_plate[3]) polygon(concat(y, [[top_plate[1], -50], [-top_plate[1], -50]]));
         }
-        z = t - shell_t;
+        z = t - top_t;
         plate_xz([0, 100]) for (s = [0, 1]) let(x = (s * 2 - 1) * (rail[0] / 2 + 0.3), o = s * 2 - 1)
             polygon([[x, z + 0.1], [x, z - top_plate[2]], [e[s] - o * 12, z - top_plate[2]], [e[s], z], [e[s], z + 0.1]]);
     }
     for (i = [1, 3]) let(c = rail_cells()[i], x = rail[0] / 2 - rail[1] - tenon[1], y0 = max(c[0], dy(pen_cut[0]) + rail[2]))
         difference() {
-            box([-x, x], [y0 + tenon[1], c[1] - tenon[1]], [t - shell_t - 0.3 - tenon[0], t - 1]);
-            box(span(0, x - shell_t), [y0 + tenon[1] + shell_t, c[1] - tenon[1] - shell_t], [0, t - shell_t]);
+            box([-x, x], [y0 + tenon[1], c[1] - tenon[1]], [t - top_t - 0.3 - tenon[0], t - 1]);
+            box(span(0, x - shell_t), [y0 + tenon[1] + shell_t, c[1] - tenon[1] - shell_t], [0, t - top_t]);
         }
-    for (s = [-1, 1]) scale([s, 1, 1]) dbox([rail[0] / 2 + 0.2, rail[0] / 2 + 2.6], [pen_cut[0], top_plate[0]], [t - shell_t - top_plate[2], t - 1]);   // stiffen the plate beside the rail
+    for (s = [-1, 1]) scale([s, 1, 1]) dbox([rail[0] / 2 + 0.2, rail[0] / 2 + 2.6], [pen_cut[0], top_plate[0]], [t - top_t - top_plate[2], t - 1]);   // stiffen the plate beside the rail
     // Rear contact right of the pen pocket. Ribs carry its push to the plate's rear edge and to the side wall.
     dbox([77, 120], [rear_d, rear_d + rear_t], [64, t - 1]);
     for (r = [[77, 42], [118.4, 33.5]]) plate_yz([r[0], r[0] + 1.6])

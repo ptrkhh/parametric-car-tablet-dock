@@ -193,7 +193,7 @@ class CradleTest(RenderAsserts, unittest.TestCase):
     def test_cradle_is_one_solid(self):
         stl = render_stl(CHECKS2, check="cradle", teeth=True)[1]
         self.assertEqual(solid_count(stl), 1)
-        self.assertEqual([round(v, 2) for v in (stl_bounds(stl)[0][2], stl_bounds(stl)[1][2])], [-86.65, 84.75])
+        self.assertEqual([round(v, 2) for v in (stl_bounds(stl)[0][2], stl_bounds(stl)[1][2])], [-86.65, 85.15])
 
     # ---- Test pieces ----
     def test_samples_export(self):

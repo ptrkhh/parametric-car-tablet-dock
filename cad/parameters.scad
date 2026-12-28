@@ -94,6 +94,7 @@ upright_h = [38, 16, 11];     // the upright's height at the rail, 121 left of i
 bay_strut = [80, 8, 2.4];      // two struts from the floor to the clamp shelf's free end: left edge on the floor, width; rib at their feet
 top_plate = [56, 112, 5.5, 1.6, [-90, 108]]; // top cover's plate: depth at the rail, half width where it leaves the back edge; rib along its rear
                               // edge: height, thickness, ends (the rear camera looks out left of it)
+top_t = 1.2;                  // that plate and the wall it starts from: six layers, print solid
 tenon = [16, 0.15];           // top cover's two blocks in the rail's open end: length, play a side
 clip_at = [28, 30];           // cable clip on the floor plate: X, depth of its front
 
