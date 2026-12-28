@@ -198,7 +198,7 @@ module guides_body() {
             // Upright: rear contact along the lower edge, and the floor's stiffness. At the left it slants back just behind the turning cover.
             translate([0, 0, b]) linear_extrude(low() + 7 - b) polygon([for (p = [[side_x() + 1, rear_d], [x0, rear_d], [x0 - travel - overlap[1] + 1, swing_d()],
                 [-side_x() - 1, swing_d()], [-side_x() - 1, swing_d() + rear_t], [x0 - travel - overlap[1] + 1, swing_d() + rear_t], [x0, rear_d + rear_t], [side_x() + 1, rear_d + rear_t]]) [p[0], dy(p[1])]]);
-            wedge([swing_d(), swing_d() + rear_t], [[-side_x() - 1, b + 1], [-side_x() + 10, b + 1], [-side_x() + 10, low() + 7], [-side_x(), low() + 17], [-side_x() - 1, low() + 17]]);     // eases its corner with the side wall
+            wedge([swing_d(), swing_d() + rear_t], [[-side_x() - 1, b + 1], [-side_x() + 14, b + 1], [-side_x() + 14, low() + 7], [-side_x(), low() + 24], [-side_x() - 1, low() + 24]]);     // eases its corner with the side wall
             translate([0, 0, b]) linear_extrude(low() + 10.65 - b)       // higher at the right end
                 polygon([[r - 10.5, dy(rear_d + rear_t)], [r - 7.9, dy(rear_d)], [r, dy(rear_d)], [r, dy(rear_d + rear_t)]]);
             wedge([pad_d[0], pad_d[1]], [[pads[0][0], b + 1], [pads[0][0], low()], [pads[0][1] - k, low()], [pads[0][1], floor_z()], [pads[0][1], b + 1]]);
