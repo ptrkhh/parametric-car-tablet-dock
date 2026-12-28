@@ -149,7 +149,7 @@ girder_h = [28, 30, 16, 22, 10, 11]; // girder heights: hub, tail root, tail end
 rear_reach = 85;           // weights' middle behind the front feet (Y); longer needs fewer weights
 rear_foot = 7;             // rear foot behind the weights' middle
 ballast = [48, 80, 48];    // weights' envelope X, Y, Z on each side
-shelf = [2.8, 1.8, 10, 20]; // shelf plate, rib thickness, rib and rim height at the outer edge, rib height at the channel
+shelf = [2.8, 1.6, 10, 20]; // shelf plate, rib thickness, rib and rim height at the outer edge, rib height at the channel
 channel = 21.5;            // half width of the channel for tail, rear socket and its bolt between the two halves of the shelf
 key_lane = 11;             // lane for the hex key to the rear socket's bolt, through the right half
 
