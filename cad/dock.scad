@@ -324,7 +324,7 @@ function fea_data() = let(e = 0.3, w = tablet_w / 2, h = tablet_h / 2, a = adapt
     ["strap", fea_box(span(cx + clamp_t, 0.2), [0, 40], [strap[1], strap[2]])],       // the clamp's outer face
     ["clamp", fea_box(span(cx, 0.2), [0, 40], [-20, clamp_z[2]])],                // the face toward the adapter
     ["bezel", fea_box([w + 13, face[0] - 2], [rim_d() - e, 0], [-12, 12])],
-    ["regions", [["rail", fea_box([-7.05, 7.05], [rear_d - 0.1, 60], [b + floor_plate[0], rail_top() - tenon[0]]), 1],
+    ["regions", [["rail", fea_box(span(0, rail[0] / 2 + 0.05), [rear_d - 0.1, 60], [b + floor_plate[0], rail_top() - tenon[0]]), 1],
         ["floor", fea_box([-200, 200], [-10, 60], [b - 1, b + floor_plate[0]]), 0.96],
         ["upright", fea_box([swing_axis()[0], side_x() - 0.1], [rear_d - 0.1, rear_d + rear_t + 0.1], [b + floor_plate[0], b + upright_h[0] + 1]), 1],
         ["upright L", fea_box([-side_x() + 0.1, swing_axis()[0]], [rear_d - 0.1, swing_d() + rear_t + 0.1], [b + floor_plate[0], low() + 17.1]), 1],
@@ -342,7 +342,7 @@ function fea_data() = let(e = 0.3, w = tablet_w / 2, h = tablet_h / 2, a = adapt
         [["pad left", fea_box([pads[2][0], pads[0][1] - 1], [0, 3], span(-h, e)), [0, 0, 1], 0], ["pad right", fea_box([pads[1][0] + 3, w], [0, 5], span(-h, e)), [0, 0, 1], 0],
          ["top pad left", fea_box(pads[2], [0, 3], span(h + pad_play, e)), [0, 0, -1], pad_play], ["top pad right", fea_box([pads[1][1] + 1, w], [0, 5], span(h + pad_play, e)), [0, 0, -1], pad_play]],
         [for (x = [-110, -50, 50, 115]) [str("rear ", x), fea_box(span(x, 8), rear, [-h + 4, -h + 8]), [0, -1, 0], 0]],
-        [for (z = [-60, -25, 30]) [str("spine ", z), fea_box([-7, 7], rear, span(z, 8)), [0, -1, 0], 0]],
+        [for (z = [-60, -25, 30]) [str("spine ", z), fea_box(span(0, rail[0] / 2), rear, span(z, 8)), [0, -1, 0], 0]],
         [["rear top", fea_box([78, 119], rear, [66, 77]), [0, -1, 0], 0]],
         [for (s = [-1, 1], t = [-1, 1]) [str("corner ", s < 0 ? "left " : "right ", t < 0 ? "bottom" : "top"),
             fea_box(span(s * (w - overlap[1] + 6.5), 3.5), glass, span(t * (h - 1.25), 1.05)), [0, 1, 0], front_gap]],

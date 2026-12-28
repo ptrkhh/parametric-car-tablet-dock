@@ -379,7 +379,7 @@ module cable_clip() {
         plate_xz([dy(clip_at[1]), dy(clip_at[1] + 10)]) polygon([[c / 2 + 1, z + c - 0.7], [c / 2 - 0.5, z + c + 1], [c / 2 - 0.5, z + c + 2.5], [c / 2 + 1, z + c + 2.5]]);
     }
 }
-// Part of the top cover: a plate back to the rail's rear, two blocks down into the rail, and the upper right rear contact.
+// Part of the top cover: a plate back to the rail's rear, two hollow blocks down into the rail, and the upper right rear contact.
 module top_tie() {
     t = half_h();
     y = [for (p = [[-top_plate[1], face[2] - 3], [-2 * rail[0], top_plate[0]], [2 * rail[0], top_plate[0]], [top_plate[1], face[2] - 3]]) [p[0], dy(p[1])]];
@@ -395,7 +395,10 @@ module top_tie() {
             polygon([[x, z + 0.1], [x, z - top_plate[2]], [e[s] - o * 12, z - top_plate[2]], [e[s], z], [e[s], z + 0.1]]);
     }
     for (i = [1, 3]) let(c = rail_cells()[i], x = rail[0] / 2 - rail[1] - tenon[1], y0 = max(c[0], dy(pen_cut[0]) + rail[2]))
-        box([-x, x], [y0 + tenon[1], c[1] - tenon[1]], [t - shell_t - 0.3 - tenon[0], t - 1]);
+        difference() {
+            box([-x, x], [y0 + tenon[1], c[1] - tenon[1]], [t - shell_t - 0.3 - tenon[0], t - 1]);
+            box(span(0, x - shell_t), [y0 + tenon[1] + shell_t, c[1] - tenon[1] - shell_t], [0, t - shell_t]);
+        }
     for (s = [-1, 1]) scale([s, 1, 1]) dbox([rail[0] / 2 + 0.2, rail[0] / 2 + 2.6], [pen_cut[0], top_plate[0]], [t - shell_t - top_plate[2], t - 1]);   // stiffen the plate beside the rail
     // Rear contact right of the pen pocket. Ribs carry its push to the plate's rear edge and to the side wall.
     dbox([77, 120], [rear_d, rear_d + rear_t], [64, t - 1]);

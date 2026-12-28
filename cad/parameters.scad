@@ -112,7 +112,7 @@ tablet_bottom_z = -83;     // tablet bottom above the pad plane at zero height a
 pad_drop = 5;              // the tablet's lowest point must sit this far below the pad plane at zero height, every pitch
 pivot = [37.5, 56];        // pitch axis: Y behind the tablet centre plane, Z above the tablet centre at zero height (cradle frame);
                            // this far back the joint's heads clear the cover's pen pocket
-rail = [14, 2.8, 3.5, 1.2];  // box rail: width (X), side and rear walls, front wall (the rear contact), cross webs
+rail = [16, 2, 2.8, 1.2];  // box rail: width (X; the most the one bolt length allows), side and rear walls, front wall (the rear contact), cross webs
 joint_w = 30;              // shoe, rack and cheek heads along Y, centred on the pitch axis
 cheek_t = [5, 7, 5];       // fork cheeks (X): plain head, toothed head with the nut pocket, arm plates
 cheek_r = 20;              // cheek head and shoe radius; at zero height the heads stop under the top cover's plate
