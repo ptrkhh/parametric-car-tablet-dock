@@ -12,7 +12,7 @@ Two small pieces of the new dock, to try with the real tablet, cover and adapter
 | `left_sample_top.stl` | its top cover, 7 g | same |
 | `sample_panels.dxf` or `.pdf` | both acrylic panels | 2 mm glossy black acrylic, laser cut at 1:1; the file is in mm |
 
-- ABS, 0.4 nozzle, 0.2 layers, **4 walls**, 15 % gyroid, 4 top and bottom layers. Supports add about 3 g. None belongs in the panel slots. The catch is a tongue that lies on the bed: the gaps of 0.4 and 0.6 around it must stay open, also in the first layers.
+- ABS, 0.4 nozzle, 0.2 layers, **4 walls**, 15 % gyroid, 4 top and bottom layers. Supports add about 2 g. None belongs in the panel slots. The catch is a tongue that lies on the bed: the gaps of 0.4 and 0.6 around it must stay open, also in the first layers.
 - **The shop must correct for ABS shrinkage.** Uncorrected, even 0.4 % makes the tablet and the panels too tight. `left_sample.stl` must measure 159.2 tall when it is cold, 173.3 with its top cover clicked on.
 - You also need: one M5 x 35 bolt with nut and **two** washers, double-sided foam tape 1 thick (acrylic foam, the kind sold for cars), strapping tape with glass fibres about 12 wide, thin slippery tape or felt.
 

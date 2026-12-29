@@ -76,22 +76,22 @@ Printed masses are sliced filament weights without supports ([validation.md](val
 | Item | Mass (g) |
 |---|---|
 | Tablet with cover and pen | 700 |
-| Cradle, top cover, clamp | 137 + 38 + 8 |
+| Cradle, top cover, clamp | 128 + 33 + 8 |
 | Acrylic panels | 27 |
 | Adapter and cables (allowance) | 40 |
-| Shoe, bridge, three feet | 4 + 129 + 38 |
-| **Total without weights** | **1,120** |
-| Weights that cancel the rear foot's pull, at most | 1,557 |
+| Shoe, bridge, three feet | 4 + 123 + 32 |
+| **Total without weights** | **1,095** |
+| Weights that cancel the rear foot's pull, at most | 1,538 |
 
-The combined centre of mass lies 103 mm ahead of the front feet's line at zero height and pitch, so the dock tips forward and the rear foot's tape is pulled upward, even at rest. Weights on the shelf act 84 mm behind that line:
+The combined centre of mass lies 105 mm ahead of the front feet's line at zero height and pitch, so the dock tips forward and the rear foot's tape is pulled upward, even at rest. Weights on the shelf act 84 mm behind that line:
 
 | Pose, tablet docked | Weights that cancel the pull |
 |---|---|
-| Height 0 or 115, pitch 0 | 1,385 g |
-| Height 115, pitch -15° | 1,557 g |
-| Height 115, pitch +15° | 1,190 g |
+| Height 0 or 115, pitch 0 | 1,370 g |
+| Height 115, pitch -15° | 1,538 g |
+| Height 115, pitch +15° | 1,180 g |
 
-Without the tablet 358 g are enough at the worst pose. With the weights of the docked tablet left on the shelf and the tablet out, each front pad still presses with 340 g or more and the rear one with 860 g or more. v1 needed 574 g at pitch 0 with its 500 g tablet and 300 mm bridge; the heavier tablet and the shorter bridge ask for more. `test_every_pad_stays_pressed` checks that the shelf holds the weights of the worst pose and that no pad pulls on its tape, tablet docked or out. Where the rear support is fitted the dock leans on it, and the weights are not needed for balance. A sustained pull is what tape stands least, so set the weights by the balance check in the README, not from this table.
+Without the tablet 335 g are enough at the worst pose. With the weights of the docked tablet left on the shelf and the tablet out, each front pad still presses with about 330 g or more and the rear one with 830 g or more. v1 needed 574 g at pitch 0 with its 500 g tablet and 300 mm bridge; the heavier tablet and the shorter bridge ask for more. `test_every_pad_stays_pressed` checks that the shelf holds the weights of the worst pose and that no pad pulls on its tape, tablet docked or out. Where the rear support is fitted the dock leans on it, and the weights are not needed for balance. A sustained pull is what tape stands least, so set the weights by the balance check in the README, not from this table.
 
 ## Hardware
 

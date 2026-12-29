@@ -47,16 +47,16 @@ Both versions sliced on the same day with the same settings: PrusaSlicer 2.5.0, 
 
 | Part | Qty | Version 2, model + supports (g) | Version 1, model + supports (g) |
 |---|---|---|---|
-| Cradle | 1 | 136.8 + 4.4 | 187.6 + 47.5 |
+| Cradle | 1 | 128.0 + 1.4 | 187.6 + 47.5 |
 | End cap | 1 | none | 25.8 + 3.7 |
-| Top cover | 1 | 38.1 + 2.0 | 20.1 + 1.1 |
+| Top cover | 1 | 33.1 + 2.0 | 20.1 + 1.1 |
 | Adapter's clamp; version 1's insert and cover | 1 | 7.5 + 0.0 | 12.6 + 3.4 |
-| Shoe | 1 | 4.4 + 0.7 | 4.4 + 0.7 |
-| Bridge | 1 | 128.6 + 5.7 | 107.5 + 8.3 |
-| Foot | 3 | 12.6 + 0.0 | 9.4 + 0.0 |
-| **Whole dock** | | **353 + 13 = 366** | **386 + 65 = 451** |
+| Shoe | 1 | 4.4 + 0.5 | 4.4 + 0.7 |
+| Bridge | 1 | 122.7 + 4.6 | 107.5 + 8.3 |
+| Foot | 3 | 10.8 + 0.0 | 9.4 + 0.0 |
+| **Whole dock** | | **328 + 9 = 337** | **386 + 65 = 451** |
 
-Version 2 needs 85 g less although it carries 700 g instead of 500. Its bridge, feet and top cover are heavier, because they carry more; the cradle is far lighter, partly because it prints without the supports that version 1 needed. Other slicers make fewer supports for version 1, so the part of the saving that is supports may be smaller at the service. The figure of 391.2 g in version 1's own documents was for 2 walls and cannot be compared with these.
+Version 2 needs 114 g less although it carries 700 g instead of 500. Its bridge, feet and top cover are heavier, because they carry more; the cradle is far lighter, partly because it prints without the supports that version 1 needed. Other slicers make fewer supports for version 1, so the part of the saving that is supports may be smaller at the service. The figure of 391.2 g in version 1's own documents was for 2 walls and cannot be compared with these.
 
 ## Structural analysis
 
@@ -75,30 +75,33 @@ Version 2 needs 85 g less although it carries 700 g instead of 500. Its bridge, 
 
 | Load | 0 mm, 0° (support) | 0 mm, -15° (support) | 65 mm, 0° | 65 mm, -15° | 115 mm, 0° | 115 mm, -15° | 115 mm, 15° | Highest in |
 |---|---|---|---|---|---|---|---|---|
-| At rest (limit 2 MPa) | 47 % | 47 % | 48 % | 48 % | 50 % | 53 % | 48 % | right socket, 1.1 MPa |
-| 4 g down | 75 % | 75 % | 76 % | 78 % | 80 % | 84 % | 77 % | right socket, 4.2 MPa |
-| 4 g up | 75 % | 75 % | 76 % | 77 % | 80 % | 84 % | 77 % | right socket, 4.2 MPa |
-| 1 g braking, accelerating, cornering | 23 % | 21 % | 25 % | 25 % | 30 % | 30 % | 29 % | right socket, 1.5 MPa |
-| Tablet out, at rest (limit 2 MPa) | 47 % | 47 % | 46 % | 46 % | 47 % | 46 % | 48 % | right shelf, 1.0 MPa |
-| Tablet out, 4 g down | 75 % | 75 % | 73 % | 74 % | 74 % | 74 % | 77 % | right shelf, 3.9 MPa |
-| 20 N push on a corner | 61 % | 61 % | 52 % | 53 % | 67 % | 70 % | 62 % | hub, 3.5 MPa |
-| 20 N pull on a top corner | 45 % | 45 % | 59 % | 62 % | 72 % | 79 % | 66 % | hub, 4.0 MPa |
-| 20 N pull on a bottom corner | 59 % | 60 % | 65 % | 55 % | 67 % | 67 % | 62 % | floor, 3.3 MPa |
-| 20 N down on a top corner | 88 % | 82 % | 93 % | 95 % | 83 % | 83 % | 84 % | upright's left end, 4.8 MPa |
-| Undocking, 32 N | 84 % | 86 % | 88 % | 90 % | 85 % | 86 % | 86 % | right side wall, 4.5 MPa |
-| Pulled off or pushed onto the plug, 20 N | 81 % | 86 % | 88 % | 87 % | 85 % | 86 % | 85 % | right side wall, 4.4 MPa |
-| 32 N against the left stop | 48 % | 44 % | 45 % | 44 % | 56 % | 58 % | 55 % | left beam, 2.9 MPa |
-| 20 N to the right | 22 % | 20 % | 33 % | 33 % | 40 % | 40 % | 39 % | right beam, 2.0 MPa |
-| 10 N on the right bezel | 22 % | 22 % | 29 % | 32 % | 35 % | 40 % | 31 % | hub, 2.0 MPa |
+| At rest (limit 2 MPa) | 50 % | 51 % | 51 % | 54 % | 51 % | 51 % | 50 % | right front neck, 1.1 MPa |
+| 4 g down | 80 % | 81 % | 82 % | 86 % | 82 % | 81 % | 80 % | right front neck, 4.3 MPa |
+| 4 g up | 80 % | 81 % | 82 % | 85 % | 81 % | 81 % | 80 % | right front neck, 4.3 MPa |
+| 1 g braking, accelerating, cornering | 22 % | 23 % | 27 % | 27 % | 31 % | 28 % | 27 % | right front neck, 1.6 MPa |
+| Tablet out, at rest (limit 2 MPa) | 50 % | 51 % | 51 % | 51 % | 51 % | 51 % | 50 % | right shelf, 1.0 MPa |
+| Tablet out, 4 g down | 80 % | 81 % | 81 % | 81 % | 81 % | 81 % | 80 % | right shelf, 4.1 MPa |
+| 20 N push on a corner | 58 % | 59 % | 53 % | 56 % | 72 % | 75 % | 69 % | hub, 3.7 MPa |
+| 20 N pull on a top corner | 50 % | 44 % | 58 % | 68 % | 75 % | 80 % | 68 % | hub, 4.0 MPa |
+| 20 N pull on a bottom corner | 56 % | 63 % | 60 % | 59 % | 71 % | 72 % | 68 % | hub, 3.6 MPa |
+| 20 N down on a top corner | 84 % | 79 % | 87 % | 87 % | 84 % | 80 % | 82 % | upright, 4.4 MPa |
+| Undocking, 32 N | 86 % | 87 % | 92 % | 93 % | 88 % | 86 % | 89 % | right side wall, 4.7 MPa |
+| Pulled off or pushed onto the plug, 20 N | 86 % | 87 % | 91 % | 91 % | 88 % | 86 % | 86 % | right side wall, 4.5 MPa |
+| 32 N against the left stop | 45 % | 45 % | 45 % | 44 % | 55 % | 54 % | 53 % | left beam, 2.8 MPa |
+| 20 N to the right | 23 % | 21 % | 32 % | 32 % | 42 % | 40 % | 41 % | right beam, 2.1 MPa |
+| 10 N on the right bezel | 23 % | 21 % | 30 % | 37 % | 37 % | 40 % | 33 % | hub, 2.0 MPa |
 
-The table shows the highest stress of any member as a share of its limit, at 1,590 g on the shelf. "Rim" is the printed edge in front of the acrylic, "top edge" the top cover's front edge, "feet" everything up to 10 above the pads, "hub" the bridge's middle under the fork. "Upright's left end" is the slanted wall behind the lower left pad with its corner at the side wall. The acrylic stays below 28 % of its own limit. Elements are 3 long, surfaces true to 0.2. The same part under the same load usually reads up to 10 % differently from one mesh to the next, so 95 % and 104 % would mean the same thing: at the limit. The two highest poses were repeated with elements 4 long: 91 % instead of 93 % at 65 mm and 0°, 89 % instead of 95 % at 65 mm and -15°.
+The table shows the highest stress of any member as a share of its limit, at 1,590 g on the shelf. "Rim" is the printed edge in front of the acrylic, "top edge" the top cover's front edge, "feet" everything up to 10 above the pads, "hub" the bridge's middle under the fork. "Upright" is the wall behind the lower pads; its left end was the highest place of all, 95 %, until the gusset at the side wall was made longer, and now reaches 67 %. The acrylic stays below 28 % of its own limit. Elements are 3 long, surfaces true to 0.2. The same part under the same load usually reads up to 10 % differently from one mesh to the next, so 95 % and 104 % would mean the same thing: at the limit. The highest pose, 65 mm and -15°, was run twice: 93 % and 92 %.
 
-**The rim beside the left panel** was the tightest place while that panel had a straight edge: 99 % when someone pulls the lower left screen corner with 20 N. With the panels' rounded corners the same pull loads it to at most 59 %, because it lands on the corner, close to the slot. Its highest value now comes from 20 N down on the top left corner: 67 to 73 % in four of the five poses without the support, and 93 % in the fifth (65 mm, 0°), which another mesh puts at 75 %. A finer model of the lower left corner alone gives 4.9 MPa at the rim's inner end against an assumed strength of 10 MPa in a hot car, and 7.7 MPa if the whole pull landed on the panel's side edge instead; the straight panel read 9.2 MPa there. Single points in the sharp corner read higher. The hot hanging test of the left test piece (4 kg on that edge, [test-pieces.md](test-pieces.md)) still decides; if the rim gives, set `rim_t` from 2.0 to 2.4.
+**The rim beside the left panel** was the tightest place while that panel had a straight edge: 99 % when someone pulls the lower left screen corner with 20 N. With the panels' rounded corners the same pull loads it to at most 63 %, because it lands on the corner, close to the slot. Its highest value now comes from 20 N down on the top left corner: 64 to 70 % in four of the five poses without the support, and 78 % in the fifth (65 mm, 0°). A finer model of the lower left corner alone gives 4.9 MPa at the rim's inner end against an assumed strength of 10 MPa in a hot car, and 7.7 MPa if the whole pull landed on the panel's side edge instead; the straight panel read 9.2 MPa there. Single points in the sharp corner read higher. The hot hanging test of the left test piece (4 kg on that edge, [test-pieces.md](test-pieces.md)) still decides; if the rim gives, set `rim_t` from 2.0 to 2.4.
 
-**The front feet's necks** are now the tightest place. Where a neck meets its ball there is a sharp inside corner; the 4 mm around it, measured alone in the four poses 0 mm and 0°, 65 mm and 0°, 115 mm and 0°, 115 mm and -15°, read up to 5.2 MPa at 4 g (103 %) and 1.3 MPa at rest (65 %). A thicker neck would meet the socket when the foot is tilted. The feet must print solid: with 15 % infill the necks would bear about a quarter less.
+**The front feet's necks** are the tightest place in a close-up. Where a neck meets its ball there is a sharp inside corner; the 4 mm around it, measured alone in the four poses 0 mm and 0°, 65 mm and 0°, 115 mm and 0°, 115 mm and -15°, read up to 5.2 MPa at 4 g (103 %) and 1.3 MPa at rest (65 %). These four were calculated before the dock became 29 g lighter; the necks are unchanged, and in the five poses compared the force and moment through them fell by 1 to 3 %. A thicker neck would meet the socket when the foot is tilted. The feet must print solid: with 15 % infill the necks would bear about a quarter less.
 
-**Stiffness.** A tap of 5 N on a screen corner moves it by at most 1.1 mm at the top and 0.6 mm at the bottom without the rear support, and 0.04 mm with it. 10 N on the right bezel move it 0.05 to 0.40 mm against the tablet beside it with the support and 0.31 to 0.55 mm without. Against the tablet's centre these are 0.19 to 0.43 mm and 1.3 to 1.8 mm: without the support the whole dock turns with the tablet.
+**Stiffness.** A tap of 5 N on a screen corner moves it by at most 1.1 mm at the top and 0.6 mm at the bottom without the rear support, and 0.05 mm with it. 10 N on the right bezel move it 0.05 to 0.40 mm against the tablet beside it with the support and 0.31 to 0.54 mm without. Against the tablet's centre these are 0.19 to 0.42 mm and 1.3 to 1.7 mm: without the support the whole dock turns with the tablet.
 
+**Hollow insides.** The table corrects the stress of partly hollow members, but the model still gives them the stiffness of solid ones. A rougher check with the walls as they are sliced puts the joint at 109 % of its limit, the hub at 107 %, the clamp at 104 % and the rim beside the panel at 103 % (111, 106, 107 and 99 % before the dock became lighter). It overstates bending. Read literally, the safety factor in a hot car is about 1.8 there instead of 2.
+
+**The rail under its bolt.** The table leaves the bolt's own squeeze out. A model of 60 mm of rail, squeezed with 1,000 N, gives 20 MPa in the rail's 2 mm side walls if the fork and the shoe share the load, and 15 to 31 MPa if they only press on it. With the earlier 2.8 mm walls these were 19 and 9 to 17 MPa. A bolt pulled tight by hand can reach more than 1,000 N. So tighten it only until nothing moves; the joint's samples decide. Walls of 2.4 or 2.8 (`rail`) would cost 5 or 11 g.
 
 **What it does not cover:** layer bonds, print defects, bolt preload, teeth, snaps, tapes, the dashboard, fatigue, creep over months, impact. The material values are assumptions for a generic hot ABS. The rear support is modelled as rigid and bonded over the whole of its two edges, so it also holds in tension; a soft or merely pressed block carries less. Poses between the lowest and 65 mm were not run. It sizes the parts for a first print; the checks below still decide.
 
@@ -108,7 +111,7 @@ Proposed development checks, in this order, before any installed or road use. Th
 
 1. **Test pieces.** As in [test-pieces.md](test-pieces.md): fit, plug, catch force, hot strength of the slots and of the clamp's strapping. Correct the parameters, then print the dock.
 2. **Print inspection.** Record source revision, overrides, filament grade and batch, printer, nozzle, layers, walls, infill, supports. Measure the cradle's length and height, bores, nut pockets, tooth form and flat tape faces. Reject cracks, warped pads and closed slots.
-3. **Joint samples.** `slide_sample`, `shoe` and `fork`: bolt, key and nut fit, seating at every index, cheeks spreading without cracks, no slip under load.
+3. **Joint samples.** `slide_sample`, `shoe` and `fork`: bolt, key and nut fit, the rail's walls uncrushed after tightening, seating at every index, cheeks spreading without cracks, no slip under load.
 4. **Repeated docking.** 100 cycles with the unpowered tablet, looked at after 0, 10, 50 and 100: force, catch, wear, scratches, position of the plug. Any unintended unplugging, crack, jam or side load on the port is a failure.
 5. **Mass, load and locking.** Weigh every part and the weights. Fix the base to a sacrificial plate, load a surrogate mass, and test full height at both pitch extremes, fore and aft, sideways and vertically. Run the README's balance check. Any slip, skipped tooth, cracked layer or permanent bend is a failure. Set loads and limits before raising them.
 6. **Heat and creep.** Measure cabin and mount temperatures parked in the sun first. Proposed soak: 8 hours under measured surrogate load, three hot and cold cycles, on a fixture without the tablet. Progressive creep, a loose clamp, a strap or bond that lets go is a failure. A short soak does not establish long-term life.

@@ -11,13 +11,13 @@ The feet always stand on the dashboard top; the height range covers two ways of 
 - **Standing:** the screen stands above the dashboard top, clear of vents or trim below its front edge. Use the upper part of the range.
 - **Hanging:** the screen hangs down in front of the dashboard's face and covers what is there, for example a single-DIN head unit, which then looks like a double-DIN one. Use the lower part of the range, with the rear support below.
 
-Because the screen hangs ahead of the front feet, the dock on its own tips forward and would pull on its tape all the time. A tail behind the front feet carries a third foot at its end and, on both sides of it, an open shelf for stick-on wheel weights. About 1,590 g keep every pad pressed down at every setting, with the tablet docked or out. Weights cost less than printed length, so the tail is short; no printed part is meant to act as weight. Nothing but tape touches the car.
+Because the screen hangs ahead of the front feet, the dock on its own tips forward and would pull on its tape all the time. A tail behind the front feet carries a third foot at its end and, on both sides of it, an open shelf for stick-on wheel weights. About 1,570 g keep every pad pressed down at every setting, with the tablet docked or out. Weights cost less than printed length, so the tail is short; no printed part is meant to act as weight. Nothing but tape touches the car.
 
 **Rear support, required at low positions.** Whenever the tablet's bottom edge is 20 mm or more below the tape faces, two firm blocks must stand between the rear edge of the cradle's floor plate and whatever is behind it (the head unit's surround, the dashboard face), stuck to both. The parts are sized on that. The blocks are not printed parts; see Assembly.
 
 The only screws are five identical M5 × 35 bolts: one locks height and pitch, one holds the adapter's clamp, and one pinches each foot's ball socket. The print service charges by grams of filament, supports included, so every part is shaped to print with next to no supports and is sized by stress analysis ([docs/validation.md](docs/validation.md)).
 
-**Status: unqualified prototype.** The geometry checks pass for the declared inputs, most of them read from photos, not measured. In the stress analysis every part stays within half its assumed strength in a hot car, some of them only just. The tightest spots are the necks of the front feet; at the rim beside the left panel a test piece decides. A first version (git tag `v1`) was printed in PLA and tried by hand; its shortcomings led to this one, of which nothing has been printed yet. The [test pieces](docs/test-pieces.md) come first. This is not a production-ready, universal-fit, damage-free-removal, crash-safe or road-qualified design. Crash retention is not designed or tested: in a collision the tablet or dock may detach and strike occupants. Without the weights on the shelf the rear foot's tape is pulled upward all the time, even when parked. See [docs/validation.md](docs/validation.md) for what is and is not established.
+**Status: unqualified prototype.** The geometry checks pass for the declared inputs, most of them read from photos, not measured. In the stress analysis every part stays within half its assumed strength in a hot car, some of them only just; a rougher check that counts their hollow insides puts four places up to a tenth above that. The tightest spots are the necks of the front feet; at the rim beside the left panel a test piece decides. A first version (git tag `v1`) was printed in PLA and tried by hand; its shortcomings led to this one, of which nothing has been printed yet. The [test pieces](docs/test-pieces.md) come first. This is not a production-ready, universal-fit, damage-free-removal, crash-safe or road-qualified design. Crash retention is not designed or tested: in a collision the tablet or dock may detach and strike occupants. Without the weights on the shelf the rear foot's tape is pulled upward all the time, even when parked. See [docs/validation.md](docs/validation.md) for what is and is not established.
 
 ## Renderings
 
@@ -99,14 +99,14 @@ It exports every part in its bed orientation, the acrylic panels as `panels.dxf`
 
 | Part | Qty | Size on bed (mm) | Filament, model + supports (g) | Orientation |
 |---|---|---|---|---|
-| `cradle`, with the left end, chin and right bezel | 1 | 311.8 × 59.9 × 171.4 | 137 + 4 | Floor down |
-| `top_cover` | 1 | 311.8 × 60.3 × 39.3 | 38 + 2 | Top face down |
+| `cradle`, with the left end, chin and right bezel | 1 | 311.8 × 59.9 × 171.8 | 128 + 1 | Floor down |
+| `top_cover` | 1 | 311.8 × 60.3 × 39.3 | 33 + 2 | Top face down |
 | `clamp`, for the adapter | 1 | 15.9 × 27.6 × 49.0 | 8 + 0 | As exported |
 | `shoe` | 1 | 5.0 × 40.0 × 30.0 | 4 + 1 | On a flat side |
-| `bridge`, with the fork, cross beam, tail, weight shelf and three sockets | 1 | 178.0 × 235.3 × 61.1 | 129 + 6 | Underside down |
-| `tape_foot` | 3 | 50.0 × 70.0 × 25.0 | 13 + 0 each | Tape face down; keep it flat; 100 % infill |
+| `bridge`, with the fork, cross beam, tail, weight shelf and three sockets | 1 | 178.0 × 235.1 × 61.1 | 123 + 5 | Underside down |
+| `tape_foot` | 3 | 50.0 × 70.0 × 25.0 | 11 + 0 each | Tape face down; keep it flat; 100 % infill |
 
-The whole dock is 366 g, 13 g of it supports. Version 1, sliced the same way, was 451 g.
+The whole dock is 337 g, 9 g of it supports. Version 1, sliced the same way, was 451 g.
 
 Sliced with PrusaSlicer: 0.4 mm nozzle, 0.2 mm layers, **4 walls**, 4 top and bottom layers, 15 % gyroid, the feet solid, ABS, supports wherever an overhang passes 45°.
 
@@ -135,7 +135,7 @@ Print first: the [test pieces](docs/test-pieces.md), and `slide_sample` (the rai
 | Strapping tape with glass fibres, about 12 mm | one turn | Round adapter and clamp; it holds the adapter when the tablet is pulled off the plug |
 | Slippery tape (PTFE or UHMW), at most 0.25 mm | a strip | Where the glass runs: the inner edges of both panels with their rounded corners |
 | Thin adhesive felt | a strip | Rear contacts, and behind the panels in their slots if they rattle |
-| Stick-on steel wheel weights | up to about 1,590 g | Half on each side of the tail, 48 × 80 mm each, stacked up to 48 mm high, the lane for the hex key left free; none needed for balance where the rear support is fitted |
+| Stick-on steel wheel weights | up to about 1,570 g | Half on each side of the tail, 48 × 80 mm each, stacked up to 48 mm high, the lane for the hex key left free; none needed for balance where the rear support is fitted |
 
 The pads' tape is not selected. Choose the grade with its supplier for the printed surface and the actual dashboard material.
 
@@ -146,8 +146,8 @@ The pads' tape is not selected. Choose the grade with its supplier for the print
 3. **Adapter.** Do not plug it into the tablet first: a wide one would hit the right panel as the tablet turns. Put the tablet in and leave it at its left end. Hold the adapter in place from behind and slide the tablet right onto its plug. Put foam tape on the clamp's two upright faces and slide the clamp in from behind until both faces touch the adapter. Slide a washer and the nut in under the shelf from its open end, between the two struts; the slot keeps the nut from turning. Push the bolt down through clamp and shelf, a washer under its head, and tighten. Then slide the tablet left again, take out the bolt, then clamp and adapter as one piece, and wrap the strapping tape once round both, between the plug and the clamp's top, flat and overlapped. Put them back, slide the tablet onto the plug again so that its port sets the place, and tighten.
 4. **Cables,** last, because the lower plug would not pass the shelf. The lower cable runs between the two struts and into the clip on the floor plate; the upper one hangs down behind the clamp. Leave a loop of at least 80 mm between the clip and the base.
 5. **Feet.** Snap a pad's ball into each of the three sockets from below. Stand the base on the chosen surface without tape, the pads behind the dashboard's front edge. Let each pad lie flat with no rocking, then tighten the three bolts. The rear one is reached from the right with the long arm of a 4 mm hex key, through the hole in the shelf's wall. The rear foot tilts 15° in any one direction, the front ones 15° about both axes. The bridge sits 14.5 mm above the pads and must not touch the dashboard. Check the driver's sightline, vents, controls and airbag covers before going further.
-6. **Joint.** Bring the cradle to the fork from the front so that its rail slides between the two cheeks. Drop the shoe between the rail and the right-hand cheek, rack toward the rail. Push the bolt through from the left, washer under its head, into the nut in the right-hand cheek. Choose height and pitch, let rack and teeth seat, and tighten.
-7. **Weights,** before any tape. With the tablet docked at the height and pitch you will use, stand the dock with its front pads at a table's edge, the screen hanging over it. Stick weights onto the shelf, the same on both sides, starting next to the tail and leaving the hex key's lane free, until the dock sits on all three pads on its own, then add about 30 g. Expect about 1,390 g at pitch 0 and 1,560 g at full height and -15°. Repeat after changing height or pitch.
+6. **Joint.** Bring the cradle to the fork from the front so that its rail slides between the two cheeks. Drop the shoe between the rail and the right-hand cheek, rack toward the rail. Push the bolt through from the left, washer under its head, into the nut in the right-hand cheek. Choose height and pitch, let rack and teeth seat, and tighten only until nothing moves: rack and teeth carry the load, and a bolt pulled tight with force can crush the hollow rail.
+7. **Weights,** before any tape. With the tablet docked at the height and pitch you will use, stand the dock with its front pads at a table's edge, the screen hanging over it. Stick weights onto the shelf, the same on both sides, starting next to the tail and leaving the hex key's lane free, until the dock sits on all three pads on its own, then add about 30 g. Expect about 1,370 g at pitch 0 and 1,540 g at full height and -15°. Repeat after changing height or pitch.
 8. **Rear support,** if the tablet's bottom edge is 20 mm or more below the tape faces: two firm blocks behind the two straight edges at the rear of the cradle's floor plate, each 40 mm wide and at least 10 mm high, centred 80 mm left and right of the middle, long enough to reach the surface behind (about 65 mm at upright pitch if that surface is flush with the pads' front edge). Stick each to the whole of its edge and to the surface. Use wood, rigid foam or a printed block, not soft foam. Refit them after changing height or pitch.
 9. Only after the fit, load and heat checks in docs/validation.md pass, bond the pads with the selected tape following its instructions.
 
